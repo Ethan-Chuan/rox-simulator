@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ROX 模擬器</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="toastNotice">✅ 操作成功！</div>
+
+  <!-- 頂部資訊列 -->
+  <header>
+    <div class="profile-info">
+      <span>配裝名稱:</span>
+      <input type="text" id="profileName" value="預設配裝" style="width: 150px;" onchange="saveProfile()">
+      <span>等級:</span>
+      <input type="number" id="baseLv" value="164" style="width: 55px;" onchange="saveProfile()">
+      <span>職業:</span>
+      <select id="jobClass" onchange="saveProfile()">
+        <option value="knight_lord">騎士領主 (敏騎/槍騎)</option>
+        <option value="assassin_cross">十字刺客</option>
+        <option value="sniper">神射手</option>
+        <option value="other">其他職業</option>
+      </select>
+      <div class="save-status">● 本機自動儲存</div>
+    </div>
+    <div class="btn-group">
+      <button onclick="exportJsonFile()" class="btn-primary">匯出存檔 (JSON)</button>
+      <button onclick="triggerImport()">匯入存檔</button>
+      <button onclick="resetDefaults()" style="color:var(--accent-red);">重設配裝</button>
+      <input type="file" id="importFileInput" style="display: none;" accept=".json" onchange="importJsonFile(event)">
+    </div>
+  </header>
+
+  <!-- 導航分頁 -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('tabEnchants', this)">🔮 角色附魔配置 (雙軌顯示)</button>
+    <button class="tab-btn" onclick="switchTab('tabDbEditor', this)">🏙️ 13 城附魔資料庫 (1~13低到高階/細部展開)</button>
+    <button class="tab-btn" onclick="switchTab('tabStats', this)">👤 人物基礎素質 (Phase 2)</button>
+    <button class="tab-btn" onclick="switchTab('tabEquip', this)">⚔️ 裝備鍛造庫 (Phase 2)</button>
+    <button class="tab-btn" onclick="switchTab('tabCards', this)">🃏 卡片套卡 (Phase 3)</button>
+    <button class="tab-btn" onclick="switchTab('tabBoss', this)">👑 王房 DPS 實測 (Phase 4)</button>
+  </div>
+
+  <!-- 主內容容器 -->
+  <div class="app-container">
+
+    <!-- 分頁 1: 角色附魔配置 (專屬工作區 + 專屬右側面板) -->
+    <div id="tabEnchants" class="tab-pane active">
+      <div class="enchant-layout" id="enchantLayout">
+
+        <!-- 附魔主操作區 -->
+        <div class="enchant-main-content">
+          <div class="control-bar">
+            <div class="control-bar-top">
+              <div class="control-group">
+                <strong>⚔️ 武器握持模式：</strong>
+                <select id="weaponGripMode" onchange="onWeaponModeChange(this.value)">
+                  <option value="2H">雙手武器 (雙手劍/弓/杖) - 主手100% / 覺醒計2件</option>
+                  <option value="1H_SHIELD">單手武器 + 盾牌/副手 (主手67% / 盾牌33%)</option>
+                  <option value="DUAL_DAGGER">雙持短劍 (主手50% / 副手50%)</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <strong>⚡ 附魔覺醒模式：</strong>
+                <select id="awakenModeSelect" onchange="onAwakenModeChange(this.value)">
+                  <option value="auto">自動計算 (依全身等級判定)</option>
+                  <option value="manual">手動強制覆蓋 (自選階段)</option>
+                </select>
+                <select id="enchantAwakenManualSelect" style="display:none;" onchange="onManualAwakenChange(this.value)">
+                  <option value="0">未開啟 (0%)</option>
+                  <option value="0.10">階段 I (+10%)</option>
+                  <option value="0.20">階段 II (+20%)</option>
+                  <option value="0.30">階段 III (+30%)</option>
+                  <option value="0.40">階段 IV (+40%)</option>
+                  <option value="0.50">階段 V (+50%)</option>
+                  <option value="0.60">階段 VI (+60%)</option>
+                  <option value="0.70">階段 VII (+70%) - 8件+36</option>
+                  <option value="0.80">階段 VIII (+80%) - 8件+39</option>
+                  <option value="0.90">階段 IX (+90%) - 8件+42</option>
+                  <option value="1.00">階段 X (+100%) - 8件+45</option>
+                </select>
+                <button onclick="toggleEnchantSidebar()" id="btnToggleSidebar" style="margin-left:8px;">◨ 隱藏面板</button>
+              </div>
+            </div>
+
+            <div class="awakening-status-box">
+              <div>
+                <span id="awakenModeBadge" class="badge badge-auto">自動判定</span>
+                <strong id="awakenCurrentText" style="margin-left: 6px; color: var(--accent-gold);">階段 IX (+90%)</strong>
+              </div>
+              <div id="awakenConditionProgress" style="color: var(--text-sub);">
+                計算中...
+              </div>
+            </div>
+          </div>
+
+          <!-- 8 個裝備部位卡片 -->
+          <div class="equip-grid" id="enchantEquipGrid"></div>
+        </div>
+
+        <!-- 專屬於「角色附魔配置」的右側加總面板 -->
+        <aside class="sidebar-panel" id="sidebarPanel">
+          <div class="panel-header">
+            <span>附魔面板加總匯總</span>
+            <span style="font-size:11px; color:var(--text-sub);" id="weaponModeTag">雙手模式</span>
+          </div>
+
+          <div class="stat-section">
+            <div class="stat-section-title">普攻暴擊核心 (最終 / 原始)</div>
+            <div class="stat-row"><span class="stat-label">暴傷附加 %:</span><span class="stat-value highlight" id="sum_crit_dmg">+0.0% <span class="stat-raw-sub" id="raw_crit_dmg">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">最終暴擊 %:</span><span class="stat-value highlight" id="sum_final_crit">+0.0% <span class="stat-raw-sub" id="raw_final_crit">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">暴擊點數 (白字):</span><span class="stat-value" id="sum_crit_pts">+0 <span class="stat-raw-sub" id="raw_crit_pts">(原 +0)</span></span></div>
+            <div class="stat-row"><span class="stat-label">最終攻速 %:</span><span class="stat-value highlight" id="sum_final_aspd">+0.0% <span class="stat-raw-sub" id="raw_final_aspd">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">攻速提升 %:</span><span class="stat-value" id="sum_aspd_pct">+0.0% <span class="stat-raw-sub" id="raw_aspd_pct">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">攻擊速度點數:</span><span class="stat-value" id="sum_aspd_pts">+0 <span class="stat-raw-sub" id="raw_aspd_pts">(原 +0)</span></span></div>
+          </div>
+
+          <div class="stat-section">
+            <div class="stat-section-title">傷害倍率增強 (最終 / 原始)</div>
+            <div class="stat-row"><span class="stat-label">最終物理傷害附加 %:</span><span class="stat-value green" id="sum_final_p_dmg">+0.0% <span class="stat-raw-sub" id="raw_final_p_dmg">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">物傷附加 % (非最終):</span><span class="stat-value green" id="sum_p_dmg_add_pct">+0.0% <span class="stat-raw-sub" id="raw_p_dmg_add_pct">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">物傷附加固定值:</span><span class="stat-value" id="sum_p_dmg_add">+0 <span class="stat-raw-sub" id="raw_p_dmg_add">(原 +0)</span></span></div>
+            <div class="stat-row"><span class="stat-label">物理攻擊 %:</span><span class="stat-value green" id="sum_p_atk_pct">+0.0% <span class="stat-raw-sub" id="raw_p_atk_pct">(原 +0.0%)</span></span></div>
+            <div class="stat-row"><span class="stat-label">物理攻擊固定值:</span><span class="stat-value" id="sum_p_atk">+0 <span class="stat-raw-sub" id="raw_p_atk">(原 +0)</span></span></div>
+            <div class="stat-row"><span class="stat-label">最終物理穿透 %:</span><span class="stat-value" id="sum_final_pen">+0.0% <span class="stat-raw-sub" id="raw_final_pen">(原 +0.0%)</span></span></div>
+          </div>
+
+          <div class="stat-section">
+            <div class="stat-section-title">各元素屬性增強 % (最終 / 原始)</div>
+            <div id="elementsBreakdownList"></div>
+          </div>
+
+          <div class="stat-section">
+            <div class="stat-section-title">體型與種族特化增傷 %</div>
+            <div id="raceSizeBreakdownList"></div>
+          </div>
+
+          <div class="stat-section">
+            <div class="stat-section-title">六維主屬性 (最終 / 原始)</div>
+            <div class="stat-row"><span class="stat-label">力量 (STR):</span><span class="stat-value" id="sum_str">+0 <span class="stat-raw-sub" id="raw_str">(原 +0)</span></span></div>
+            <div class="stat-row"><span class="stat-label">敏捷 (AGI):</span><span class="stat-value" id="sum_agi">+0 <span class="stat-raw-sub" id="raw_agi">(原 +0)</span></span></div>
+            <div class="stat-row"><span class="stat-label">幸運 (LUK):</span><span class="stat-value" id="sum_luk">+0 <span class="stat-raw-sub" id="raw_luk">(原 +0)</span></span></div>
+            <div class="stat-row"><span class="stat-label">體質 (VIT):</span><span class="stat-value" id="sum_vit">+0 <span class="stat-raw-sub" id="raw_vit">(原 +0)</span></span></div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- 分頁 2: 13城獨立資料庫 (100% 全寬度視野) -->
+    <div id="tabDbEditor" class="tab-pane">
+      <div class="db-editor-box">
+        <div class="db-subtabs">
+          <button class="db-subtab-btn active" onclick="switchDbCategory('weapon', this)">⚔️ 武器附魔庫 (雙手/單手/盾三軌並列)</button>
+          <button class="db-subtab-btn" onclick="switchDbCategory('armor', this)">🛡️ 防具附魔庫 (防具基準)</button>
+          <button class="db-subtab-btn" onclick="switchDbCategory('accessory', this)">💍 飾品附魔庫 (飾品基準)</button>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <strong>🏙️ 選擇主城 (1~13 由低至高階)：</strong>
+            <select id="editorCitySelect" onchange="renderCityEditorTable()" style="background:var(--bg-subcard); color:var(--accent-gold); padding:4px 10px; border:1px solid var(--border-color); border-radius:4px; font-weight:bold;">
+            </select>
+          </div>
+          <div class="btn-group">
+            <button onclick="addNewAffixRow()" class="btn-primary">➕ 新增詞條</button>
+            <button onclick="saveCityDatabase()" class="btn-success">💾 儲存此部位設定</button>
+            <button onclick="resetCityDatabase()" style="color:var(--accent-red);">🔄 恢復官方預設</button>
+          </div>
+        </div>
+
+        <p style="font-size:11px; color:var(--text-sub); margin-bottom: 10px;" id="dbEditorNotice"></p>
+
+        <table class="db-table">
+          <thead>
+            <tr id="dbTableHeaderRow"></tr>
+          </thead>
+          <tbody id="cityEditorTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 其餘尚未實作的頁面 (乾淨無面板) -->
+    <div id="tabStats" class="tab-pane"><div class="placeholder-card"><h3>👤 人物六維素質點模組 (Phase 2)</h3></div></div>
+    <div id="tabEquip" class="tab-pane"><div class="placeholder-card"><h3>⚔️ 裝備鍛造庫 (Phase 2)</h3></div></div>
+    <div id="tabCards" class="tab-pane"><div class="placeholder-card"><h3>🃏 卡片套卡 (Phase 3)</h3></div></div>
+    <div id="tabBoss" class="tab-pane"><div class="placeholder-card"><h3>👑 王房 DPS 實測 (Phase 4)</h3></div></div>
+
+  </div>
+
+  <script src="js/database.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/enchant.js"></script>
+</body>
+</html>

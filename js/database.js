@@ -1,0 +1,602 @@
+/**
+ * ROX 官方標準主城附魔資料庫 (349條全詞條逐條編號完整版)
+ * 順序：1~13 由低階至高階排序
+ * 武器：以「雙手武器 (3/3)」Lv.1 基準值記錄 (單手自動乘 2/3、短劍 1/2、盾牌 1/3)
+ * 防具：以「防具」Lv.1 基準值記錄
+ * 飾品：以「飾品」Lv.1 基準值記錄
+ */
+const CITY_ORDER = [
+  { key: "prontera", name: "1. 普隆德拉" },
+  { key: "morroc", name: "2. 夢羅克" },
+  { key: "einbroch", name: "3. 艾音布羅克" },
+  { key: "izlude", name: "4. 依斯魯得島" },
+  { key: "alberta", name: "5. 艾爾貝塔" },
+  { key: "payon", name: "6. 斐揚" },
+  { key: "geffen", name: "7. 吉芬" },
+  { key: "glast_heim", name: "8. 古城 (克雷斯特漢姆)" },
+  { key: "comodo", name: "9. 克魔島" },
+  { key: "juno", name: "10. 朱諾" },
+  { key: "umbala", name: "11. 汶巴拉" },
+  { key: "rachel", name: "12. 拉赫" },
+  { key: "biolab", name: "13. 生體實驗室" }
+];
+
+const DEFAULT_MASTER_DB = {
+  // ⚔️ 武器庫 (以雙手武器 Lv.1 基準值儲存)
+  weapon: {
+    prontera: {
+      name: "1. 普隆德拉",
+      affixes: {
+        str: { name: "1. 力量 (STR)", base: 6, isPct: false },
+        agi: { name: "2. 敏捷 (AGI)", base: 6, isPct: false },
+        luk: { name: "3. 幸運 (LUK)", base: 6, isPct: false },
+        vit: { name: "4. 體質 (VIT)", base: 6, isPct: false },
+        dex: { name: "5. 靈巧 (DEX)", base: 6, isPct: false },
+        int: { name: "6. 智力 (INT)", base: 6, isPct: false }
+      }
+    },
+    morroc: {
+      name: "2. 夢羅克",
+      affixes: {
+        p_atk: { name: "1. 物理攻擊 (固定值)", base: 54, isPct: false },
+        m_atk: { name: "2. 魔法攻擊 (固定值)", base: 54, isPct: false },
+        p_pen: { name: "3. 物理防禦穿透 (固定值)", base: 54, isPct: false },
+        m_pen: { name: "4. 魔法防禦穿透 (固定值)", base: 54, isPct: false },
+        p_dmg_add: { name: "5. 物傷附加 (固定值)", base: 162, isPct: false },
+        m_dmg_add: { name: "6. 魔傷附加 (固定值)", base: 162, isPct: false },
+        p_dmg_add_pct: { name: "7. 物傷附加 % (非最終)", base: 3.0, isPct: true },
+        m_dmg_add_pct: { name: "8. 魔傷附加 % (非最終)", base: 3.0, isPct: true },
+        crit_dmg: { name: "9. 暴傷附加 %", base: 3.6, isPct: true }
+      }
+    },
+    einbroch: {
+      name: "3. 艾音布羅克",
+      affixes: {
+        pvp_p_dmg_add: { name: "1. PVP 物傷附加 (固定值)", base: 54, isPct: false },
+        pvp_m_dmg_add: { name: "2. PVP 魔傷附加 (固定值)", base: 54, isPct: false },
+        pvp_final_p_dmg: { name: "3. PVP 最終物傷附加 %", base: 0.9, isPct: true },
+        pvp_final_m_dmg: { name: "4. PVP 最終魔傷附加 %", base: 0.9, isPct: true },
+        pvp_debuff_pen: { name: "5. PVP 負面狀態穿透", base: 0.9, isPct: false },
+        pvp_debuff_boost: { name: "6. PVP 負面狀態增強", base: 0.9, isPct: false },
+        p_lifesteal: { name: "7. 物理吸血 %", base: 1.8, isPct: true },
+        m_lifesteal: { name: "8. 魔法吸血 %", base: 1.8, isPct: true }
+      }
+    },
+    izlude: {
+      name: "4. 依斯魯得島",
+      affixes: {
+        race_angel: { name: "1. 對天使種族增傷 %", base: 3.0, isPct: true },
+        race_demon: { name: "2. 對惡魔種族增傷 %", base: 3.0, isPct: true },
+        race_formless: { name: "3. 對無形種族增傷 %", base: 3.0, isPct: true },
+        race_insect: { name: "4. 對昆蟲種族增傷 %", base: 3.0, isPct: true },
+        race_fish: { name: "5. 對魚貝種族增傷 %", base: 3.0, isPct: true },
+        race_human: { name: "6. 對人形種族增傷 %", base: 3.0, isPct: true },
+        race_undead: { name: "7. 對不死種族增傷 %", base: 3.0, isPct: true },
+        race_dragon: { name: "8. 對龍族種族增傷 %", base: 3.0, isPct: true },
+        race_plant: { name: "9. 對植物種族增傷 %", base: 3.0, isPct: true },
+        race_brute: { name: "10. 對動物種族增傷 %", base: 3.0, isPct: true }
+      }
+    },
+    alberta: {
+      name: "5. 艾爾貝塔",
+      affixes: {
+        elem_tgt_neutral: { name: "1. 對無屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_fire: { name: "2. 對火屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_water: { name: "3. 對水屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_wind: { name: "4. 對風屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_earth: { name: "5. 對地屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_poison: { name: "6. 對毒屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_holy: { name: "7. 對聖屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_dark: { name: "8. 對暗屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_ghost: { name: "9. 對念屬性怪增傷 %", base: 3.0, isPct: true },
+        elem_tgt_undead: { name: "10. 對不死屬性怪增傷 %", base: 3.0, isPct: true },
+        final_p_dmg: { name: "11. 最終物理傷害附加 %", base: 2.4, isPct: true },
+        final_m_dmg: { name: "12. 最終魔法傷害附加 %", base: 2.4, isPct: true }
+      }
+    },
+    payon: {
+      name: "6. 斐揚",
+      affixes: {
+        p_atk: { name: "1. 物理攻擊 (高額固定值)", base: 90, isPct: false },
+        m_atk: { name: "2. 魔法攻擊 (高額固定值)", base: 90, isPct: false },
+        p_pen: { name: "3. 物理防禦穿透 (高額固定值)", base: 90, isPct: false },
+        m_pen: { name: "4. 魔法防禦穿透 (高額固定值)", base: 90, isPct: false },
+        p_dmg_add: { name: "5. 物傷附加 (高額固定值)", base: 360, isPct: false },
+        m_dmg_add: { name: "6. 魔傷附加 (高額固定值)", base: 360, isPct: false },
+        crit_dmg: { name: "7. 暴傷附加 %", base: 5.4, isPct: true },
+        str: { name: "8. 力量 (STR)", base: 15, isPct: false },
+        agi: { name: "9. 敏捷 (AGI)", base: 15, isPct: false },
+        vit: { name: "10. 體質 (VIT)", base: 15, isPct: false },
+        int: { name: "11. 智力 (INT)", base: 15, isPct: false },
+        dex: { name: "12. 靈巧 (DEX)", base: 15, isPct: false },
+        luk: { name: "13. 幸運 (LUK)", base: 15, isPct: false }
+      }
+    },
+    geffen: {
+      name: "7. 吉芬",
+      affixes: {
+        p_atk_pct: { name: "1. 物理攻擊 %", base: 3.6, isPct: true },
+        m_atk_pct: { name: "2. 魔法攻擊 %", base: 3.6, isPct: true },
+        final_p_dmg: { name: "3. 最終物理傷害附加 %", base: 3.6, isPct: true },
+        final_m_dmg: { name: "4. 最終魔法傷害附加 %", base: 3.6, isPct: true },
+        crit_dmg: { name: "5. 暴傷附加 %", base: 7.2, isPct: true },
+        final_pen: { name: "6. 最終物理防禦穿透 %", base: 3.6, isPct: true },
+        final_m_pen: { name: "7. 最終魔法防禦穿透 %", base: 3.6, isPct: true },
+        heal_bonus: { name: "8. 治療加成 %", base: 3.6, isPct: true },
+        p_lifesteal: { name: "9. 物理吸血 %", base: 2.4, isPct: true },
+        m_lifesteal: { name: "10. 魔法吸血 %", base: 2.4, isPct: true }
+      }
+    },
+    glast_heim: {
+      name: "8. 古城 (克雷斯特漢姆)",
+      affixes: {
+        pvp_p_dmg_add: { name: "1. PVP 物傷附加 (固定值)", base: 126, isPct: false },
+        pvp_m_dmg_add: { name: "2. PVP 魔傷附加 (固定值)", base: 126, isPct: false },
+        pvp_final_p_dmg: { name: "3. PVP 最終物傷附加 %", base: 2.1, isPct: true },
+        pvp_final_m_dmg: { name: "4. PVP 最終魔傷附加 %", base: 2.1, isPct: true },
+        p_dmg_add_pct: { name: "5. 物傷附加 %", base: 7.0, isPct: true },
+        m_dmg_add_pct: { name: "6. 魔傷附加 %", base: 7.0, isPct: true },
+        str_pct: { name: "7. 力量提升 %", base: 1.2, isPct: true },
+        agi_pct: { name: "8. 敏捷提升 %", base: 1.2, isPct: true },
+        vit_pct: { name: "9. 體質提升 %", base: 1.2, isPct: true },
+        int_pct: { name: "10. 智力提升 %", base: 1.2, isPct: true },
+        dex_pct: { name: "11. 靈巧提升 %", base: 1.2, isPct: true },
+        luk_pct: { name: "12. 幸運提升 %", base: 1.2, isPct: true }
+      }
+    },
+    comodo: {
+      name: "9. 克魔島",
+      affixes: {
+        final_p_dmg: { name: "1. 最終物理傷害附加 %", base: 4.8, isPct: true },
+        final_m_dmg: { name: "2. 最終魔法傷害附加 %", base: 4.8, isPct: true },
+        crit_dmg: { name: "3. 暴傷附加 %", base: 9.6, isPct: true },
+        final_pen: { name: "4. 最終物理防禦穿透 %", base: 4.8, isPct: true },
+        final_m_pen: { name: "5. 最終魔法防禦穿透 %", base: 4.8, isPct: true },
+        pvp_p_dmg_add: { name: "6. PVP 物傷附加 (固定值)", base: 126, isPct: false },
+        pvp_m_dmg_add: { name: "7. PVP 魔傷附加 (固定值)", base: 126, isPct: false },
+        pvp_final_p_dmg: { name: "8. PVP 最終物傷附加 %", base: 2.4, isPct: true },
+        pvp_final_m_dmg: { name: "9. PVP 最終魔傷附加 %", base: 2.4, isPct: true },
+        str: { name: "10. 力量 (STR)", base: 9, isPct: false },
+        agi: { name: "11. 敏捷 (AGI)", base: 9, isPct: false },
+        vit: { name: "12. 體質 (VIT)", base: 9, isPct: false },
+        int: { name: "13. 智力 (INT)", base: 9, isPct: false },
+        dex: { name: "14. 靈巧 (DEX)", base: 9, isPct: false },
+        luk: { name: "15. 幸運 (LUK)", base: 9, isPct: false }
+      }
+    },
+    juno: {
+      name: "10. 朱諾",
+      affixes: {
+        p_dmg_add_pct: { name: "1. 物傷附加 %", base: 10.0, isPct: true },
+        m_dmg_add_pct: { name: "2. 魔傷附加 %", base: 10.0, isPct: true },
+        pvp_p_dmg_add: { name: "3. PVP 物傷附加 (固定值)", base: 180, isPct: false },
+        pvp_m_dmg_add: { name: "4. PVP 魔傷附加 (固定值)", base: 180, isPct: false },
+        pvp_final_p_dmg: { name: "5. PVP 最終物傷附加 %", base: 2.4, isPct: true },
+        pvp_final_m_dmg: { name: "6. PVP 最終魔傷附加 %", base: 2.4, isPct: true },
+        pvp_debuff_pen: { name: "7. PVP 負面狀態穿透", base: 1.0, isPct: false },
+        pvp_debuff_boost: { name: "8. PVP 負面狀態增強", base: 1.0, isPct: false }
+      }
+    },
+    umbala: {
+      name: "11. 汶巴拉",
+      affixes: {
+        final_p_dmg: { name: "1. 最終物理傷害附加 %", base: 5.4, isPct: true },
+        final_m_dmg: { name: "2. 最終魔法傷害附加 %", base: 5.4, isPct: true },
+        crit_dmg: { name: "3. 暴傷附加 %", base: 10.8, isPct: true },
+        final_pen: { name: "4. 最終物理防禦穿透 %", base: 5.4, isPct: true },
+        final_m_pen: { name: "5. 最終魔法防禦穿透 %", base: 5.4, isPct: true },
+        p_dmg_add: { name: "6. 物傷附加 (高額固定值)", base: 1296, isPct: false },
+        m_dmg_add: { name: "7. 魔傷附加 (高額固定值)", base: 1296, isPct: false }
+      }
+    },
+    rachel: {
+      name: "12. 拉赫",
+      affixes: {
+        final_p_dmg: { name: "1. 最終物理傷害附加 %", base: 7.2, isPct: true },
+        final_m_dmg: { name: "2. 最終魔法傷害附加 %", base: 7.2, isPct: true },
+        crit_dmg: { name: "3. 暴傷附加 % (頂規)", base: 14.4, isPct: true },
+        final_pen: { name: "4. 最終物理防禦穿透 %", base: 7.2, isPct: true },
+        final_m_pen: { name: "5. 最終魔法防禦穿透 %", base: 7.2, isPct: true },
+        p_atk_pct: { name: "6. 物理攻擊 %", base: 5.4, isPct: true },
+        m_atk_pct: { name: "7. 魔法攻擊 %", base: 5.4, isPct: true },
+        p_lifesteal: { name: "8. 物理吸血 %", base: 3.6, isPct: true },
+        m_lifesteal: { name: "9. 魔法吸血 %", base: 3.6, isPct: true }
+      }
+    },
+    biolab: {
+      name: "13. 生體實驗室",
+      affixes: {
+        pvp_final_p_dmg: { name: "1. PVP 最終傷害附加 %", base: 3.6, isPct: true },
+        p_dmg_add_pct: { name: "2. 物傷附加 %", base: 12.0, isPct: true },
+        m_dmg_add_pct: { name: "3. 魔傷附加 %", base: 12.0, isPct: true },
+        heal_bonus: { name: "4. 治療加成 %", base: 7.2, isPct: true },
+        pvp_debuff_pen: { name: "5. PVP 負面狀態穿透", base: 2.0, isPct: false },
+        pvp_debuff_boost: { name: "6. PVP 負面狀態增強", base: 2.0, isPct: false }
+      }
+    }
+  },
+
+  // 🛡️ 防具庫 (Lv.1 防具基準值)
+  armor: {
+    prontera: {
+      name: "1. 普隆德拉",
+      affixes: {
+        str: { name: "1. 力量 (STR)", base: 2, isPct: false },
+        agi: { name: "2. 敏捷 (AGI)", base: 2, isPct: false },
+        luk: { name: "3. 幸運 (LUK)", base: 2, isPct: false },
+        vit: { name: "4. 體質 (VIT)", base: 2, isPct: false },
+        dex: { name: "5. 靈巧 (DEX)", base: 2, isPct: false },
+        int: { name: "6. 智力 (INT)", base: 2, isPct: false }
+      }
+    },
+    morroc: {
+      name: "2. 夢羅克",
+      affixes: {
+        p_def: { name: "1. 物理防禦", base: 18, isPct: false },
+        m_def: { name: "2. 魔法防禦", base: 18, isPct: false },
+        max_hp: { name: "3. 最大 HP", base: 1080, isPct: false },
+        max_sp: { name: "4. 最大 SP", base: 90, isPct: false },
+        p_dmg_reduce: { name: "5. 物傷減免 (固定值)", base: 54, isPct: false },
+        m_dmg_reduce: { name: "6. 魔傷減免 (固定值)", base: 54, isPct: false },
+        p_reduce_pct: { name: "7. 物傷減免百分比 %", base: 1.5, isPct: true },
+        m_reduce_pct: { name: "8. 魔傷減免百分比 %", base: 1.5, isPct: true }
+      }
+    },
+    einbroch: {
+      name: "3. 艾音布羅克",
+      affixes: {
+        pvp_p_reduce: { name: "1. PVP 物傷減免 (固定值)", base: 18, isPct: false },
+        pvp_m_reduce: { name: "2. PVP 魔傷減免 (固定值)", base: 18, isPct: false },
+        pvp_final_p_reduce: { name: "3. PVP 最終物傷減免 %", base: 0.45, isPct: true },
+        pvp_final_m_reduce: { name: "4. PVP 最終魔傷減免 %", base: 0.45, isPct: true },
+        pvp_debuff_reduce: { name: "5. PVP 負面狀態減免", base: 0.45, isPct: false },
+        pvp_debuff_resist: { name: "6. PVP 負面狀態抵抗", base: 0.45, isPct: false }
+      }
+    },
+    izlude: {
+      name: "4. 依斯魯得島",
+      affixes: {
+        race_red_angel: { name: "1. 受天使種族減傷 %", base: 1.0, isPct: true },
+        race_red_demon: { name: "2. 受惡魔種族減傷 %", base: 1.0, isPct: true },
+        race_red_formless: { name: "3. 受無形種族減傷 %", base: 1.0, isPct: true },
+        race_red_insect: { name: "4. 受昆蟲種族減傷 %", base: 1.0, isPct: true },
+        race_red_fish: { name: "5. 受魚貝種族減傷 %", base: 1.0, isPct: true },
+        race_red_human: { name: "6. 受人形種族減傷 %", base: 1.0, isPct: true },
+        race_red_undead: { name: "7. 受不死種族減傷 %", base: 1.0, isPct: true },
+        race_red_dragon: { name: "8. 受龍族種族減傷 %", base: 1.0, isPct: true },
+        race_red_plant: { name: "9. 受植物種族減傷 %", base: 1.0, isPct: true },
+        race_red_brute: { name: "10. 受動物種族減傷 %", base: 1.0, isPct: true }
+      }
+    },
+    alberta: {
+      name: "5. 艾爾貝塔",
+      affixes: {
+        elem_red_neutral: { name: "1. 受無屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_fire: { name: "2. 受火屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_water: { name: "3. 受水屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_wind: { name: "4. 受風屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_earth: { name: "5. 受地屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_poison: { name: "6. 受毒屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_holy: { name: "7. 受聖屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_dark: { name: "8. 受暗屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_ghost: { name: "9. 受念屬性怪減傷 %", base: 1.0, isPct: true },
+        elem_red_undead: { name: "10. 受不死屬性怪減傷 %", base: 1.0, isPct: true }
+      }
+    },
+    payon: {
+      name: "6. 斐揚",
+      affixes: {
+        max_hp: { name: "1. 最大 HP (高額固定值)", base: 1800, isPct: false },
+        max_sp: { name: "2. 最大 SP (高額固定值)", base: 150, isPct: false },
+        p_def: { name: "3. 物理防禦 (高額固定值)", base: 30, isPct: false },
+        m_def: { name: "4. 魔法防禦 (高額固定值)", base: 30, isPct: false },
+        p_dmg_reduce: { name: "5. 物傷減免 (高額固定值)", base: 90, isPct: false },
+        m_dmg_reduce: { name: "6. 魔傷減免 (高額固定值)", base: 90, isPct: false }
+      }
+    },
+    geffen: {
+      name: "7. 吉芬",
+      affixes: {
+        max_hp_pct: { name: "1. 最大 HP %", base: 1.2, isPct: true },
+        max_sp_pct: { name: "2. 最大 SP %", base: 1.2, isPct: true },
+        final_p_def: { name: "3. 最終物理防禦效果 %", base: 1.2, isPct: true },
+        final_m_def: { name: "4. 最終魔法防禦效果 %", base: 1.2, isPct: true },
+        final_p_reduce: { name: "5. 最終物理傷害減免 %", base: 1.2, isPct: true },
+        final_m_reduce: { name: "6. 最終魔法傷害減免 %", base: 1.2, isPct: true },
+        crit_dmg_reduce: { name: "7. 暴傷減免 %", base: 1.2, isPct: true },
+        heal_receive_bonus: { name: "8. 接受治療加成 %", base: 1.2, isPct: true }
+      }
+    },
+    glast_heim: {
+      name: "8. 古城 (克雷斯特漢姆)",
+      affixes: {
+        pvp_p_reduce: { name: "1. PVP 物傷減免 (固定值)", base: 90, isPct: false },
+        pvp_m_reduce: { name: "2. PVP 魔傷減免 (固定值)", base: 90, isPct: false },
+        pvp_final_p_reduce: { name: "3. PVP 最終物傷減免 %", base: 1.8, isPct: true },
+        pvp_final_m_reduce: { name: "4. PVP 最終魔傷減免 %", base: 1.8, isPct: true },
+        max_hp_pct: { name: "5. 最大 HP %", base: 1.8, isPct: true },
+        max_sp_pct: { name: "6. 最大 SP %", base: 1.8, isPct: true }
+      }
+    },
+    comodo: {
+      name: "9. 克魔島",
+      affixes: {
+        final_p_def: { name: "1. 最終物理防禦效果 %", base: 1.8, isPct: true },
+        final_m_def: { name: "2. 最終魔法防禦效果 %", base: 1.8, isPct: true },
+        final_p_reduce: { name: "3. 最終物理傷害減免 %", base: 1.8, isPct: true },
+        final_m_reduce: { name: "4. 最終魔法傷害減免 %", base: 1.8, isPct: true },
+        pvp_p_reduce: { name: "5. PVP 物傷減免 (固定值)", base: 42, isPct: false },
+        pvp_m_reduce: { name: "6. PVP 魔傷減免 (固定值)", base: 42, isPct: false },
+        pvp_final_p_reduce: { name: "7. PVP 最終物傷減免 %", base: 1.8, isPct: true },
+        pvp_final_m_reduce: { name: "8. PVP 最終魔傷減免 %", base: 1.8, isPct: true },
+        agi: { name: "9. 敏捷 (AGI)", base: 4.5, isPct: false },
+        luk: { name: "10. 幸運 (LUK)", base: 4.5, isPct: false }
+      }
+    },
+    juno: {
+      name: "10. 朱諾",
+      affixes: {
+        pvp_p_reduce: { name: "1. PVP 物傷減免 (固定值)", base: 60, isPct: false },
+        pvp_m_reduce: { name: "2. PVP 魔傷減免 (固定值)", base: 60, isPct: false },
+        pvp_final_p_reduce: { name: "3. PVP 最終物傷減免 %", base: 2.4, isPct: true },
+        pvp_final_m_reduce: { name: "4. PVP 最終魔傷減免 %", base: 2.4, isPct: true },
+        max_hp_pct: { name: "5. 最大 HP %", base: 2.4, isPct: true },
+        max_sp_pct: { name: "6. 最大 SP %", base: 2.4, isPct: true },
+        final_p_def: { name: "7. 最終物理防禦效果 %", base: 2.4, isPct: true },
+        final_m_def: { name: "8. 最終魔法防禦效果 %", base: 2.4, isPct: true }
+      }
+    },
+    umbala: {
+      name: "11. 汶巴拉",
+      affixes: {
+        final_p_def: { name: "1. 最終物理防禦效果 %", base: 2.4, isPct: true },
+        final_m_def: { name: "2. 最終魔法防禦效果 %", base: 2.4, isPct: true },
+        final_p_reduce: { name: "3. 最終物理傷害減免 %", base: 2.4, isPct: true },
+        final_m_reduce: { name: "4. 最終魔法傷害減免 %", base: 2.4, isPct: true },
+        p_dmg_reduce: { name: "5. 物傷減免 (固定值)", base: 120, isPct: false },
+        m_dmg_reduce: { name: "6. 魔傷減免 (固定值)", base: 120, isPct: false }
+      }
+    },
+    rachel: {
+      name: "12. 拉赫",
+      affixes: {
+        final_p_def: { name: "1. 最終物理防禦效果 % (頂級)", base: 3.0, isPct: true },
+        final_m_def: { name: "2. 最終魔法防禦效果 % (頂級)", base: 3.0, isPct: true },
+        final_p_reduce: { name: "3. 最終物理傷害減免 % (頂級)", base: 3.0, isPct: true },
+        final_m_reduce: { name: "4. 最終魔法傷害減免 % (頂級)", base: 3.0, isPct: true },
+        max_hp_pct: { name: "5. 最大 HP % (頂級)", base: 3.0, isPct: true },
+        crit_dmg_reduce: { name: "6. 暴傷減免 % (頂級)", base: 3.6, isPct: true }
+      }
+    },
+    biolab: {
+      name: "13. 生體實驗室",
+      affixes: {
+        final_p_def: { name: "1. 最終物理防禦效果 % (頂級)", base: 3.6, isPct: true },
+        final_m_def: { name: "2. 最終魔法防禦效果 % (頂級)", base: 3.6, isPct: true },
+        crit_dmg_reduce: { name: "3. 暴傷減免 % (極限)", base: 4.2, isPct: true },
+        pvp_p_reduce: { name: "4. PVP 物傷減免 (固定值)", base: 150, isPct: false },
+        pvp_m_reduce: { name: "5. PVP 魔傷減免 (固定值)", base: 150, isPct: false },
+        pvp_final_p_reduce: { name: "6. PVP 最終物傷減免 %", base: 3.0, isPct: true },
+        pvp_final_m_reduce: { name: "7. PVP 最終魔傷減免 %", base: 3.0, isPct: true }
+      }
+    }
+  },
+
+  // 💍 飾品庫 (Lv.1 飾品基準值)
+  accessory: {
+    prontera: {
+      name: "1. 普隆德拉",
+      affixes: {
+        str: { name: "1. 力量 (STR)", base: 2, isPct: false },
+        agi: { name: "2. 敏捷 (AGI)", base: 2, isPct: false },
+        luk: { name: "3. 幸運 (LUK)", base: 2, isPct: false },
+        vit: { name: "4. 體質 (VIT)", base: 2, isPct: false },
+        dex: { name: "5. 靈巧 (DEX)", base: 2, isPct: false },
+        int: { name: "6. 智力 (INT)", base: 2, isPct: false }
+      }
+    },
+    morroc: {
+      name: "2. 夢羅克",
+      affixes: {
+        aspd_pts: { name: "1. 攻擊速度 (點數)", base: 18, isPct: false },
+        crit_pts: { name: "2. 暴擊 (點數)", base: 18, isPct: false },
+        haste_pts: { name: "3. 急速 (點數)", base: 18, isPct: false },
+        hit_pts: { name: "4. 命中 (點數)", base: 18, isPct: false },
+        flee_pts: { name: "5. 閃避 (點數)", base: 18, isPct: false },
+        anti_crit_pts: { name: "6. 防暴 (點數)", base: 18, isPct: false },
+        debuff_reduce: { name: "7. 負面狀態減免", base: 0.75, isPct: false },
+        debuff_resist: { name: "8. 負面狀態抵抗", base: 0.75, isPct: false },
+        debuff_pen: { name: "9. 負面狀態穿透", base: 0.75, isPct: false },
+        debuff_boost: { name: "10. 負面狀態增強", base: 0.75, isPct: false }
+      }
+    },
+    einbroch: {
+      name: "3. 艾音布羅克",
+      affixes: {
+        pvp_hit: { name: "1. PVP 命中", base: 18, isPct: false },
+        pvp_flee: { name: "2. PVP 閃避", base: 18, isPct: false },
+        pvp_crit: { name: "3. PVP 暴擊", base: 18, isPct: false },
+        pvp_anti_crit: { name: "4. PVP 防暴", base: 18, isPct: false },
+        p_lifesteal: { name: "5. 物理吸血 %", base: 0.6, isPct: true },
+        m_lifesteal: { name: "6. 魔法吸血 %", base: 0.6, isPct: true }
+      }
+    },
+    izlude: {
+      name: "4. 依斯魯得島",
+      affixes: {
+        size_large: { name: "1. 對大型體型增傷 %", base: 1.0, isPct: true },
+        size_medium: { name: "2. 對中型體型增傷 %", base: 1.0, isPct: true },
+        size_small: { name: "3. 對小型體型增傷 %", base: 1.0, isPct: true },
+        elem_fire: { name: "4. 火屬性增強 %", base: 1.0, isPct: true },
+        elem_water: { name: "5. 水屬性增強 %", base: 1.0, isPct: true },
+        elem_wind: { name: "6. 風屬性增強 %", base: 1.0, isPct: true },
+        elem_earth: { name: "7. 地屬性增強 %", base: 1.0, isPct: true },
+        elem_poison: { name: "8. 毒屬性增強 %", base: 1.0, isPct: true },
+        elem_holy: { name: "9. 聖屬性增強 %", base: 1.0, isPct: true },
+        elem_ghost: { name: "10. 念屬性增強 %", base: 1.0, isPct: true }
+      }
+    },
+    alberta: {
+      name: "5. 艾爾貝塔",
+      affixes: {
+        aspd_pct: { name: "1. 攻速提升 %", base: 1.2, isPct: true },
+        haste_pct: { name: "2. 急速提升 %", base: 1.2, isPct: true },
+        crit_pct: { name: "3. 暴擊 %", base: 1.2, isPct: true },
+        anti_crit_pct: { name: "4. 防暴 %", base: 1.2, isPct: true },
+        hit_pct: { name: "5. 命中 %", base: 1.2, isPct: true },
+        flee_pct: { name: "6. 閃避 %", base: 1.2, isPct: true },
+        p_def_pct: { name: "7. 物理防禦 %", base: 1.2, isPct: true },
+        m_def_pct: { name: "8. 魔法防禦 %", base: 1.2, isPct: true },
+        p_pen_pct: { name: "9. 物理穿透 %", base: 1.2, isPct: true },
+        m_pen_pct: { name: "10. 魔法穿透 %", base: 1.2, isPct: true }
+      }
+    },
+    payon: {
+      name: "6. 斐揚",
+      affixes: {
+        str_pct: { name: "1. 力量提升 %", base: 0.6, isPct: true },
+        agi_pct: { name: "2. 敏捷提升 %", base: 0.6, isPct: true },
+        vit_pct: { name: "3. 體質提升 %", base: 0.6, isPct: true },
+        int_pct: { name: "4. 智力提升 %", base: 0.6, isPct: true },
+        dex_pct: { name: "5. 靈巧提升 %", base: 0.6, isPct: true },
+        luk_pct: { name: "6. 幸運提升 %", base: 0.6, isPct: true }
+      }
+    },
+    geffen: {
+      name: "7. 吉芬",
+      affixes: {
+        final_aspd: { name: "1. 最終攻速 %", base: 1.2, isPct: true },
+        final_haste: { name: "2. 最終急速 %", base: 1.2, isPct: true },
+        final_crit: { name: "3. 最終暴擊 %", base: 1.2, isPct: true },
+        final_anti_crit: { name: "4. 最終防暴 %", base: 1.2, isPct: true },
+        final_hit: { name: "5. 最終命中 %", base: 1.2, isPct: true },
+        final_flee: { name: "6. 最終閃避 %", base: 1.2, isPct: true },
+        final_pen: { name: "7. 最終物理防禦穿透 %", base: 1.2, isPct: true },
+        final_m_pen: { name: "8. 最終魔法防禦穿透 %", base: 1.2, isPct: true },
+        p_reflect: { name: "9. 物理傷害反彈 %", base: 1.2, isPct: true },
+        m_reflect: { name: "10. 魔法傷害反彈 %", base: 1.2, isPct: true }
+      }
+    },
+    glast_heim: {
+      name: "8. 古城 (克雷斯特漢姆)",
+      affixes: {
+        pvp_final_aspd: { name: "1. PVP 最終攻速 %", base: 1.2, isPct: true },
+        pvp_final_haste: { name: "2. PVP 最終急速 %", base: 1.2, isPct: true },
+        pvp_final_crit: { name: "3. PVP 最終暴擊 %", base: 1.2, isPct: true },
+        pvp_final_anti_crit: { name: "4. PVP 最終防暴 %", base: 1.2, isPct: true }
+      }
+    },
+    comodo: {
+      name: "9. 克魔島",
+      affixes: {
+        elem_neutral: { name: "1. 無屬性增強 %", base: 1.8, isPct: true },
+        elem_fire: { name: "2. 火屬性增強 %", base: 1.8, isPct: true },
+        elem_water: { name: "3. 水屬性增強 %", base: 1.8, isPct: true },
+        elem_wind: { name: "4. 風屬性增強 %", base: 1.8, isPct: true },
+        elem_earth: { name: "5. 地屬性增強 %", base: 1.8, isPct: true },
+        elem_poison: { name: "6. 毒屬性增強 %", base: 1.8, isPct: true },
+        elem_holy: { name: "7. 聖屬性增強 %", base: 1.8, isPct: true },
+        elem_dark: { name: "8. 暗屬性增強 %", base: 1.8, isPct: true },
+        elem_ghost: { name: "9. 念屬性增強 %", base: 1.8, isPct: true },
+        elem_undead: { name: "10. 不死屬性增強 %", base: 1.8, isPct: true },
+        elem_res_neutral: { name: "11. 無屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_fire: { name: "12. 火屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_water: { name: "13. 水屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_wind: { name: "14. 風屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_earth: { name: "15. 地屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_poison: { name: "16. 毒屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_holy: { name: "17. 聖屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_dark: { name: "18. 暗屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_ghost: { name: "19. 念屬性抵抗 %", base: 6.75, isPct: true },
+        elem_res_undead: { name: "20. 不死屬性抵抗 %", base: 6.75, isPct: true },
+        pvp_debuff_boost: { name: "21. PVP 負面狀態增強", base: 1.0, isPct: false },
+        pvp_debuff_pen: { name: "22. PVP 負面狀態穿透", base: 1.0, isPct: false },
+        pvp_debuff_resist: { name: "23. PVP 負面狀態抵抗", base: 1.0, isPct: false },
+        pvp_debuff_reduce: { name: "24. PVP 負面狀態減免", base: 1.0, isPct: false }
+      }
+    },
+    juno: {
+      name: "10. 朱諾",
+      affixes: {
+        pvp_final_hit: { name: "1. PVP 最終命中 %", base: 1.5, isPct: true },
+        pvp_final_crit: { name: "2. PVP 最終暴擊 %", base: 1.5, isPct: true },
+        pvp_final_anti_crit: { name: "3. PVP 最終防暴 %", base: 1.5, isPct: true },
+        pvp_debuff_resist: { name: "4. PVP 負面狀態抵抗", base: 1.0, isPct: false },
+        pvp_debuff_reduce: { name: "5. PVP 負面狀態減免", base: 1.0, isPct: false }
+      }
+    },
+    umbala: {
+      name: "11. 汶巴拉",
+      affixes: {
+        crit_dmg: { name: "1. 暴傷附加 %", base: 3.6, isPct: true },
+        final_pen: { name: "2. 最終物理防禦穿透 %", base: 1.2, isPct: true },
+        final_m_pen: { name: "3. 最終魔法防禦穿透 %", base: 1.2, isPct: true },
+        size_large: { name: "4. 對大型體型增傷 %", base: 1.0, isPct: true },
+        size_medium: { name: "5. 對中型體型增傷 %", base: 1.0, isPct: true },
+        size_small: { name: "6. 對小型體型增傷 %", base: 1.0, isPct: true },
+        race_angel: { name: "7. 對天使種族增傷 %", base: 1.5, isPct: true },
+        race_demon: { name: "8. 對惡魔種族增傷 %", base: 1.5, isPct: true },
+        race_formless: { name: "9. 對無形種族增傷 %", base: 1.5, isPct: true },
+        race_insect: { name: "10. 對昆蟲種族增傷 %", base: 1.5, isPct: true },
+        race_fish: { name: "11. 對魚貝種族增傷 %", base: 1.5, isPct: true },
+        race_human: { name: "12. 對人形種族增傷 %", base: 1.5, isPct: true },
+        race_undead: { name: "13. 對不死種族增傷 %", base: 1.5, isPct: true },
+        race_dragon: { name: "14. 對龍族種族增傷 %", base: 1.5, isPct: true },
+        race_plant: { name: "15. 對植物種族增傷 %", base: 1.5, isPct: true },
+        race_brute: { name: "16. 對動物種族增傷 %", base: 1.5, isPct: true }
+      }
+    },
+    rachel: {
+      name: "12. 拉赫",
+      affixes: {
+        elem_neutral: { name: "1. 無屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_fire: { name: "2. 火屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_water: { name: "3. 水屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_wind: { name: "4. 風屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_earth: { name: "5. 地屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_poison: { name: "6. 毒屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_holy: { name: "7. 聖屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_dark: { name: "8. 暗屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_ghost: { name: "9. 念屬性增強 % (頂級)", base: 3.0, isPct: true },
+        elem_undead: { name: "10. 不死屬性增強 % (頂級)", base: 3.0, isPct: true },
+        final_crit: { name: "11. 最終暴擊 %", base: 1.8, isPct: true },
+        final_hit: { name: "12. 最終命中 %", base: 1.8, isPct: true }
+      }
+    },
+    biolab: {
+      name: "13. 生體實驗室",
+      affixes: {
+        pvp_final_crit: { name: "1. PVP 最終暴擊 %", base: 2.0, isPct: true },
+        pvp_final_anti_crit: { name: "2. PVP 最終防暴 %", base: 2.0, isPct: true },
+        pvp_debuff_boost: { name: "3. PVP 負面狀態增強", base: 2.0, isPct: false },
+        pvp_debuff_pen: { name: "4. PVP 負面狀態穿透", base: 2.0, isPct: false },
+        pvp_debuff_reduce: { name: "5. PVP 負面狀態減免", base: 2.0, isPct: false },
+        pvp_debuff_resist: { name: "6. PVP 負面狀態抵抗", base: 2.0, isPct: false }
+      }
+    }
+  }
+};
+
+const AWAKEN_TIERS = [
+  { tier: 10, name: "階段 X", reqCount: 8, reqLvl: 45, bonus: 1.00 },
+  { tier: 9,  name: "階段 IX", reqCount: 8, reqLvl: 42, bonus: 0.90 },
+  { tier: 8,  name: "階段 VIII", reqCount: 8, reqLvl: 39, bonus: 0.80 },
+  { tier: 7,  name: "階段 VII", reqCount: 8, reqLvl: 36, bonus: 0.70 },
+  { tier: 6,  name: "階段 VI", reqCount: 8, reqLvl: 33, bonus: 0.60 },
+  { tier: 5,  name: "階段 V",  reqCount: 8, reqLvl: 30, bonus: 0.50 },
+  { tier: 4,  name: "階段 IV", reqCount: 8, reqLvl: 27, bonus: 0.40 },
+  { tier: 3,  name: "階段 III", reqCount: 6, reqLvl: 24, bonus: 0.30 },
+  { tier: 2,  name: "階段 II", reqCount: 4, reqLvl: 21, bonus: 0.20 },
+  { tier: 1,  name: "階段 I",  reqCount: 2, reqLvl: 18, bonus: 0.10 }
+];
+
+const BASE_SLOTS = [
+  { id: "weapon_main", name: "主手武器", category: "weapon" },
+  { id: "weapon_sub", name: "副手 / 盾牌", category: "weapon" },
+  { id: "armor", name: "盔甲", category: "armor" },
+  { id: "cloak", name: "披風", category: "armor" },
+  { id: "shoes", name: "鞋子", category: "armor" },
+  { id: "acc1", name: "飾品 1", category: "accessory" },
+  { id: "acc2", name: "飾品 2", category: "accessory" },
+  { id: "talisman", name: "護符", category: "accessory" }
+];
