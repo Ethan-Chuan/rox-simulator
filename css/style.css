@@ -71,9 +71,21 @@ button.btn-success { background: #1e7e34; border-color: #28a745; }
 .enchant-layout.full-width {
   grid-template-columns: 1fr !important;
 }
-@media (max-width: 1200px) {
+/* 中等寬度（例如嵌入部落格 iframe）時，略微縮窄右側面板以保留左右並排 */
+@media (max-width: 1300px) {
+  .enchant-layout {
+    grid-template-columns: 1fr 295px;
+  }
+}
+/* 只有窄於 820px（手機或平板直向）才改成上下排版 */
+@media (max-width: 820px) {
   .enchant-layout {
     grid-template-columns: 1fr;
+  }
+  .sidebar-panel {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
   }
 }
 
@@ -101,10 +113,10 @@ button.btn-success { background: #1e7e34; border-color: #28a745; }
 .badge-manual { background: #e67e22; color: #fff; }
 
 /* 裝備卡片排版 */
-.equip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 12px; }
+.equip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(385px, 1fr)); gap: 12px; }
 .equip-card {
   background: var(--bg-card); border: 1px solid var(--border-color);
-  border-radius: 8px; padding: 12px 14px; position: relative; transition: all 0.2s;
+  border-radius: 8px; padding: 10px 12px; position: relative; transition: all 0.2s;
   overflow: hidden;
 }
 .highlight-flash { border-color: var(--accent-blue) !important; box-shadow: 0 0 15px rgba(52, 152, 219, 0.6) !important; }
@@ -127,17 +139,17 @@ button.btn-success { background: #1e7e34; border-color: #28a745; }
 
 /* 彈性 fr 比例欄位 */
 .enchant-table-header {
-  display: grid; grid-template-columns: minmax(88px, 1.1fr) minmax(110px, 1.4fr) 52px 50px 62px; gap: 5px;
+  display: grid; grid-template-columns: minmax(78px, 1fr) minmax(100px, 1.35fr) 64px 48px 56px; gap: 4px;
   font-size: 11px; color: var(--text-sub); margin-bottom: 5px; padding: 0 2px;
   text-align: center;
 }
 .enchant-row {
-  display: grid; grid-template-columns: minmax(88px, 1.1fr) minmax(110px, 1.4fr) 52px 50px 62px; gap: 5px;
+  display: grid; grid-template-columns: minmax(78px, 1fr) minmax(100px, 1.35fr) 64px 48px 56px; gap: 4px;
   align-items: center; margin-bottom: 6px; font-size: 12px;
 }
 .enchant-row select {
   background: var(--bg-subcard); border: 1px solid var(--border-color);
-  color: var(--text-main); padding: 3px 4px; border-radius: 4px; font-size: 11px; outline: none;
+  color: var(--text-main); padding: 3px 2px; border-radius: 4px; font-size: 11px; outline: none;
   width: 100%; text-overflow: ellipsis;
 }
 .val-raw { text-align: right; color: var(--text-sub); font-size: 11px; white-space: nowrap; overflow: hidden; }
