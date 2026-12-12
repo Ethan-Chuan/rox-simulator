@@ -16,7 +16,7 @@
       <span>配裝名稱:</span>
       <input type="text" id="profileName" value="預設配裝" style="width: 150px;" onchange="saveProfile()">
       <span>等級:</span>
-      <input type="number" id="baseLv" value="164" style="width: 55px;" onchange="saveProfile()">
+      <input type="number" id="baseLv" value="170" style="width: 55px;" onchange="saveProfile()">
       <span>職業:</span>
       <select id="jobClass" onchange="saveProfile()">
         <option value="knight_lord">騎士領主 (敏騎/槍騎)</option>
@@ -195,5 +195,21 @@
   <script src="js/database.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/enchant.js"></script>
+  <script>
+    (function () {
+      let lastHeight = 0;
+      function notifyParentHeight() {
+        const h = Math.ceil(document.body.offsetHeight);
+        if (Math.abs(h - lastHeight) > 2) {
+          lastHeight = h;
+          window.parent.postMessage({ type: "rox-sim-resize", height: h }, "*");
+        }
+      }
+      if (window.ResizeObserver) {
+        new ResizeObserver(notifyParentHeight).observe(document.body);
+      }
+      window.addEventListener("load", notifyParentHeight);
+    })();
+  </script>
 </body>
 </html>

@@ -6,7 +6,7 @@ let currentEditorCategory = "weapon";
 
 let playerProfile = {
   profileName: "預設配裝",
-  baseLv: 164,
+  baseLv: 170,
   jobClass: "knight_lord",
   weaponGrip: "2H",
   awakenMode: "auto",
