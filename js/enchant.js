@@ -1,6 +1,7 @@
 /**
  * 附魔計算引擎與互動控制
  */
+let currentEditorCategory = "weapon";
 
 function initDefaultEnchants() {
   BASE_SLOTS.forEach((slot) => {
@@ -677,27 +678,6 @@ function resetCityDatabase() {
   }
 }
 
-function switchTab(tabId, btnEl) {
-  document
-    .querySelectorAll(".tab-pane")
-    .forEach((el) => el.classList.remove("active"));
-  document
-    .querySelectorAll(".tab-btn")
-    .forEach((el) => el.classList.remove("active"));
-
-  const targetPane = document.getElementById(tabId);
-  if (targetPane) targetPane.classList.add("active");
-
-  if (btnEl) {
-    btnEl.classList.add("active");
-  } else {
-    const b = Array.from(document.querySelectorAll(".tab-btn")).find((btn) =>
-      btn.getAttribute("onclick")?.includes(tabId),
-    );
-    if (b) b.classList.add("active");
-  }
-}
-
 function toggleEnchantSidebar() {
   const layout = document.getElementById("enchantLayout");
   const sidebar = document.getElementById("sidebarPanel");
@@ -713,35 +693,3 @@ function toggleEnchantSidebar() {
     if (toggleBtn) toggleBtn.innerText = "◨ 展開面板";
   }
 }
-
-function applyProfileToUI() {
-  document.getElementById("profileName").value =
-    playerProfile.profileName || "預設配裝";
-  document.getElementById("baseLv").value = playerProfile.baseLv || 164;
-  document.getElementById("jobClass").value =
-    playerProfile.jobClass || "knight_lord";
-  document.getElementById("weaponGripMode").value =
-    playerProfile.weaponGrip || "2H";
-  document.getElementById("awakenModeSelect").value =
-    playerProfile.awakenMode || "auto";
-  document.getElementById("enchantAwakenManualSelect").value =
-    playerProfile.awakenManualVal !== undefined
-      ? playerProfile.awakenManualVal.toFixed(2)
-      : "0.90";
-  document.getElementById("enchantAwakenManualSelect").style.display =
-    playerProfile.awakenMode === "manual" ? "inline-block" : "none";
-
-  if (playerProfile.customDb) {
-    ACTIVE_DB = playerProfile.customDb;
-  } else {
-    ACTIVE_DB = JSON.parse(JSON.stringify(DEFAULT_MASTER_DB));
-  }
-
-  switchDbCategory("weapon", null);
-  renderEnchantSlots();
-  updateCalculations();
-}
-
-window.onload = function () {
-  loadProfile();
-};

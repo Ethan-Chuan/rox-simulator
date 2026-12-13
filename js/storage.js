@@ -1,13 +1,12 @@
 /**
- * 玩家資料模型與本地儲存控制
+ * 玩家資料模型與本地儲存控制 (全站共用)
  */
 let ACTIVE_DB = JSON.parse(JSON.stringify(DEFAULT_MASTER_DB));
-let currentEditorCategory = "weapon";
 
 let playerProfile = {
   profileName: "預設配裝",
   baseLv: 170,
-  jobClass: "knight_lord",
+  jobClass: JOB_DATABASE[0].id,
   weaponGrip: "2H",
   awakenMode: "auto",
   awakenManualVal: 0.9,
@@ -17,7 +16,8 @@ let playerProfile = {
 
 function saveProfile() {
   playerProfile.profileName = document.getElementById("profileName").value;
-  playerProfile.baseLv = parseInt(document.getElementById("baseLv").value);
+  playerProfile.baseLv =
+    parseInt(document.getElementById("baseLv").value) || 170;
   playerProfile.jobClass = document.getElementById("jobClass").value;
   playerProfile.weaponGrip = document.getElementById("weaponGripMode").value;
   playerProfile.awakenMode = document.getElementById("awakenModeSelect").value;
@@ -36,6 +36,9 @@ function loadProfile() {
   if (saved) {
     try {
       playerProfile = JSON.parse(saved);
+      if (LEGACY_JOB_MAP[playerProfile.jobClass]) {
+        playerProfile.jobClass = LEGACY_JOB_MAP[playerProfile.jobClass];
+      }
     } catch (e) {
       initDefaultEnchants();
     }
@@ -78,6 +81,9 @@ function importJsonFile(e) {
         alert("錯誤：存檔內未發現附魔資料！");
         return;
       }
+      if (LEGACY_JOB_MAP[importedData.jobClass]) {
+        importedData.jobClass = LEGACY_JOB_MAP[importedData.jobClass];
+      }
       playerProfile = importedData;
       saveProfile();
       applyProfileToUI();
@@ -94,8 +100,8 @@ function resetDefaults() {
   if (confirm("確定要重設為系統預設配裝嗎？")) {
     localStorage.removeItem("rox_sim_save_modular_v2");
     playerProfile.profileName = "預設配裝";
-    playerProfile.baseLv = 164;
-    playerProfile.jobClass = "knight_lord";
+    playerProfile.baseLv = 170;
+    playerProfile.jobClass = JOB_DATABASE[0].id;
     playerProfile.weaponGrip = "2H";
     playerProfile.awakenMode = "auto";
     playerProfile.awakenManualVal = 0.9;
