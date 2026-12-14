@@ -3,21 +3,115 @@
  */
 let ACTIVE_DB = JSON.parse(JSON.stringify(DEFAULT_MASTER_DB));
 
+function createDefaultStatsProfile() {
+  return {
+    mode: "level", // "level" | "free"
+    extraStatPts: 0,
+    atkStatOverride: "auto", // "auto" | "str" | "dex" | "int"
+    includeEnchants: true,
+    alloc: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 },
+    jobBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
+    otherBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
+    otherPctBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
+    baseOffsets: {
+      hpGain: 0,
+      spGain: 0,
+      pAtk: 0,
+      mAtk: 0,
+      pDefPts: 0,
+      mDefPts: 0,
+      hitPts: 0,
+      fleePts: 0,
+      critPts: 0,
+      antiCritPts: 0,
+      aspdPts: 0,
+      hastePts: 0,
+    },
+    flatAdjust: {
+      p_atk: 0,
+      m_atk: 0,
+      aspd_pts: 0,
+      aspd_pct: 0,
+      final_aspd: 0,
+      crit_pts: 0,
+      crit_pct: 0,
+      final_crit: 0,
+      haste_pts: 0,
+      haste_pct: 0,
+      final_haste: 0,
+      hit_pts: 0,
+      hit_pct: 0,
+      final_hit: 0,
+      flee_pts: 0,
+      flee_pct: 0,
+      final_flee: 0,
+      p_def: 0,
+      m_def: 0,
+      anti_crit_pts: 0,
+      anti_crit_pct: 0,
+      final_anti_crit: 0,
+    },
+  };
+}
+
+function ensureStatsProfile() {
+  if (!playerProfile.serverMaxLv) {
+    playerProfile.serverMaxLv = 170;
+  }
+  const def = createDefaultStatsProfile();
+  if (!playerProfile.stats) {
+    playerProfile.stats = def;
+    return;
+  }
+  playerProfile.stats.mode = playerProfile.stats.mode || "level";
+  playerProfile.stats.extraStatPts = parseInt(
+    playerProfile.stats.extraStatPts || 0,
+  );
+  playerProfile.stats.atkStatOverride =
+    playerProfile.stats.atkStatOverride || "auto";
+  if (playerProfile.stats.includeEnchants === undefined) {
+    playerProfile.stats.includeEnchants = true;
+  }
+  ["alloc", "jobBonus", "otherBonus", "otherPctBonus"].forEach((group) => {
+    playerProfile.stats[group] = Object.assign(
+      {},
+      def[group],
+      playerProfile.stats[group] || {},
+    );
+  });
+  playerProfile.stats.baseOffsets = Object.assign(
+    {},
+    def.baseOffsets,
+    playerProfile.stats.baseOffsets || {},
+  );
+  playerProfile.stats.flatAdjust = Object.assign(
+    {},
+    def.flatAdjust,
+    playerProfile.stats.flatAdjust || {},
+  );
+}
+
 let playerProfile = {
   profileName: "預設配裝",
   baseLv: 170,
+  serverMaxLv: 170,
   jobClass: JOB_DATABASE[0].id,
   weaponGrip: "2H",
   awakenMode: "auto",
   awakenManualVal: 0.9,
   customDb: null,
   enchants: {},
+  stats: createDefaultStatsProfile(),
 };
 
 function saveProfile() {
   playerProfile.profileName = document.getElementById("profileName").value;
   playerProfile.baseLv =
     parseInt(document.getElementById("baseLv").value) || 170;
+  const maxLvEl = document.getElementById("serverMaxLv");
+  if (maxLvEl) {
+    playerProfile.serverMaxLv = Math.max(1, parseInt(maxLvEl.value) || 170);
+  }
   playerProfile.jobClass = document.getElementById("jobClass").value;
   playerProfile.weaponGrip = document.getElementById("weaponGripMode").value;
   playerProfile.awakenMode = document.getElementById("awakenModeSelect").value;
@@ -45,6 +139,7 @@ function loadProfile() {
   } else {
     initDefaultEnchants();
   }
+  ensureStatsProfile();
   applyProfileToUI();
 }
 
@@ -85,6 +180,7 @@ function importJsonFile(e) {
         importedData.jobClass = LEGACY_JOB_MAP[importedData.jobClass];
       }
       playerProfile = importedData;
+      ensureStatsProfile();
       saveProfile();
       applyProfileToUI();
       triggerFlashEffect();
@@ -101,11 +197,13 @@ function resetDefaults() {
     localStorage.removeItem("rox_sim_save_modular_v2");
     playerProfile.profileName = "預設配裝";
     playerProfile.baseLv = 170;
+    playerProfile.serverMaxLv = 170;
     playerProfile.jobClass = JOB_DATABASE[0].id;
     playerProfile.weaponGrip = "2H";
     playerProfile.awakenMode = "auto";
     playerProfile.awakenManualVal = 0.9;
     playerProfile.customDb = null;
+    playerProfile.stats = createDefaultStatsProfile();
     initDefaultEnchants();
     applyProfileToUI();
     showToast("🔄 已重置為預設配裝！");

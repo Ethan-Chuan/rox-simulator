@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=2" />
+    <link rel="stylesheet" href="css/style.css?v=8" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -20,16 +20,28 @@
           style="width: 150px"
           onchange="saveProfile()"
         />
+
         <span>等級:</span>
         <input
           type="number"
           id="baseLv"
           value="170"
           style="width: 55px"
-          onchange="saveProfile()"
+          onchange="onProfileHeaderChange()"
+        />
+        <span>版本上限:</span>
+        <input
+          type="number"
+          id="serverMaxLv"
+          value="170"
+          min="1"
+          style="width: 55px"
+          title="現今版本開放的最高等級上限（決定單項素質加點上限）"
+          onchange="onProfileHeaderChange()"
         />
         <span>職業:</span>
-        <select id="jobClass" onchange="saveProfile()"></select>
+        <select id="jobClass" onchange="onProfileHeaderChange()"></select>
+
         <div class="save-status">● 本機自動儲存</div>
       </div>
       <div class="btn-group">
@@ -74,92 +86,103 @@
 
     <!-- 主內容容器 -->
     <div class="app-container">
-      <!-- 分頁 1: 角色附魔配置 (專屬工作區 + 專屬右側面板) -->
+      <!-- 分頁 1: 角色附魔配置 (全寬控制列 + 下方左右切齊工作區) -->
       <div id="tabEnchants" class="tab-pane active">
-        <div class="enchant-layout" id="enchantLayout">
-          <!-- 附魔主操作區 -->
-          <div class="enchant-main-content">
-            <div class="control-bar">
-              <div class="control-bar-top">
-                <div class="control-group">
-                  <strong>⚔️ 武器握持模式：</strong>
-                  <select
-                    id="weaponGripMode"
-                    onchange="onWeaponModeChange(this.value)"
-                  >
-                    <option value="2H">
-                      雙手武器 (雙手劍/弓/杖) - 主手100% / 覺醒計2件
-                    </option>
-                    <option value="1H_SHIELD">
-                      單手武器 + 盾牌/副手 (主手67% / 盾牌33%)
-                    </option>
-                    <option value="DUAL_DAGGER">
-                      雙持短劍 (主手50% / 副手50%)
-                    </option>
-                  </select>
-                </div>
-
-                <div class="control-group">
-                  <strong>⚡ 附魔覺醒模式：</strong>
-                  <select
-                    id="awakenModeSelect"
-                    onchange="onAwakenModeChange(this.value)"
-                  >
-                    <option value="auto">自動計算 (依全身等級判定)</option>
-                    <option value="manual">手動強制覆蓋 (自選階段)</option>
-                  </select>
-                  <select
-                    id="enchantAwakenManualSelect"
-                    style="display: none"
-                    onchange="onManualAwakenChange(this.value)"
-                  >
-                    <option value="0">未開啟 (0%)</option>
-                    <option value="0.10">階段 I (+10%)</option>
-                    <option value="0.20">階段 II (+20%)</option>
-                    <option value="0.30">階段 III (+30%)</option>
-                    <option value="0.40">階段 IV (+40%)</option>
-                    <option value="0.50">階段 V (+50%)</option>
-                    <option value="0.60">階段 VI (+60%)</option>
-                    <option value="0.70">階段 VII (+70%) - 8件+36</option>
-                    <option value="0.80">階段 VIII (+80%) - 8件+39</option>
-                    <option value="0.90">階段 IX (+90%) - 8件+42</option>
-                    <option value="1.00">階段 X (+100%) - 8件+45</option>
-                  </select>
-                  <button
-                    onclick="toggleEnchantSidebar()"
-                    id="btnToggleSidebar"
-                    style="margin-left: 8px"
-                  >
-                    ◨ 隱藏面板
-                  </button>
-                </div>
-              </div>
-
-              <div class="awakening-status-box">
-                <div>
-                  <span id="awakenModeBadge" class="badge badge-auto"
-                    >自動判定</span
-                  >
-                  <strong
-                    id="awakenCurrentText"
-                    style="margin-left: 6px; color: var(--accent-gold)"
-                    >階段 IX (+90%)</strong
-                  >
-                </div>
-                <div
-                  id="awakenConditionProgress"
-                  style="color: var(--text-sub)"
-                >
-                  計算中...
-                </div>
-              </div>
+        <div class="control-bar">
+          <div class="control-bar-top">
+            <div class="control-group">
+              <strong>⚔️ 武器握持模式：</strong>
+              <select
+                id="weaponGripMode"
+                onchange="onWeaponModeChange(this.value)"
+              >
+                <option value="2H">
+                  雙手武器 (雙手劍/弓/杖) - 主手100% / 覺醒計2件
+                </option>
+                <option value="1H_SHIELD">
+                  單手武器 + 盾牌/副手 (主手67% / 盾牌33%)
+                </option>
+                <option value="DUAL_DAGGER">
+                  雙持短劍 (主手50% / 副手50%)
+                </option>
+              </select>
             </div>
 
-            <!-- 8 個裝備部位卡片 -->
+            <div class="control-group">
+              <strong>⚡ 附魔覺醒模式：</strong>
+              <select
+                id="awakenModeSelect"
+                onchange="onAwakenModeChange(this.value)"
+              >
+                <option value="auto">自動計算 (依全身等級判定)</option>
+                <option value="manual">手動強制覆蓋 (自選階段)</option>
+              </select>
+              <select
+                id="enchantAwakenManualSelect"
+                style="display: none"
+                onchange="onManualAwakenChange(this.value)"
+              >
+                <option value="0">未開啟 (0%)</option>
+                <option value="0.10">階段 I (+10%)</option>
+                <option value="0.20">階段 II (+20%)</option>
+                <option value="0.30">階段 III (+30%)</option>
+                <option value="0.40">階段 IV (+40%)</option>
+                <option value="0.50">階段 V (+50%)</option>
+                <option value="0.60">階段 VI (+60%)</option>
+                <option value="0.70">階段 VII (+70%) - 8件+36</option>
+                <option value="0.80">階段 VIII (+80%) - 8件+39</option>
+                <option value="0.90">階段 IX (+90%) - 8件+42</option>
+                <option value="1.00">階段 X (+100%) - 8件+45</option>
+              </select>
+              <button
+                onclick="clearAllEnchants()"
+                style="color: var(--accent-red); margin-left: 6px"
+              >
+                🧹 清空全身附魔
+              </button>
+              <button
+                onclick="restoreClearedEnchants()"
+                id="btnRestoreEnchants"
+                style="
+                  color: var(--accent-gold);
+                  margin-left: 4px;
+                  display: none;
+                "
+              >
+                ↩️ 復原附魔
+              </button>
+              <button
+                onclick="toggleEnchantSidebar()"
+                id="btnToggleSidebar"
+                style="margin-left: 8px"
+              >
+                ◨ 隱藏面板
+              </button>
+            </div>
+          </div>
+
+          <div class="awakening-status-box">
+            <div>
+              <span id="awakenModeBadge" class="badge badge-auto"
+                >自動判定</span
+              >
+              <strong
+                id="awakenCurrentText"
+                style="margin-left: 6px; color: var(--accent-gold)"
+                >階段 IX (+90%)</strong
+              >
+            </div>
+            <div id="awakenConditionProgress" style="color: var(--text-sub)">
+              計算中...
+            </div>
+          </div>
+        </div>
+
+        <div class="enchant-layout" id="enchantLayout">
+          <div class="enchant-main-content">
             <div class="equip-grid" id="enchantEquipGrid"></div>
           </div>
 
-          <!-- 專屬於「角色附魔配置」的右側加總面板 -->
           <aside class="sidebar-panel" id="sidebarPanel">
             <div class="panel-header">
               <span>附魔面板加總匯總</span>
@@ -173,7 +196,7 @@
         </div>
       </div>
 
-      <!-- 分頁 2: 13城獨立資料庫 (100% 全寬度視野) -->
+      <!-- 分頁 2: 13城獨立資料庫 -->
       <div id="tabDbEditor" class="tab-pane">
         <div class="db-editor-box">
           <div class="db-subtabs">
@@ -252,12 +275,237 @@
         </div>
       </div>
 
-      <!-- 其餘尚未實作的頁面 (乾淨無面板) -->
+      <!-- 分頁 3: 人物基礎素質 (Phase 2A - 精簡控制列 + 剩餘點數置中配點區) -->
       <div id="tabStats" class="tab-pane">
-        <div class="placeholder-card">
-          <h3>👤 人物六維素質點模組 (Phase 2)</h3>
+        <!-- 頂部控制列 (精簡單行) -->
+        <div class="control-bar" style="padding: 10px 16px">
+          <div class="control-bar-top">
+            <div class="control-group">
+              <strong>📊 配點模式：</strong>
+              <select id="statModeSelect" onchange="onStatSettingChange()">
+                <option value="level">依等級與版本上限限制</option>
+                <option value="free">自由測試模式 (無限點數/無上限)</option>
+              </select>
+              <span
+                style="
+                  margin-left: 8px;
+                  font-size: 12px;
+                  color: var(--text-sub);
+                "
+              >
+                額外總點數補正:
+              </span>
+              <input
+                type="number"
+                id="statExtraPtsInput"
+                value="0"
+                style="width: 66px"
+                onchange="onStatSettingChange()"
+              />
+            </div>
+
+            <div class="control-group">
+              <strong>⚔️ 主攻屬性流派：</strong>
+              <select
+                id="atkStatOverrideSelect"
+                onchange="onStatSettingChange()"
+              >
+                <option value="auto">自動依所選職業判定</option>
+                <option value="str">近戰力量型 (STR +4 物攻)</option>
+                <option value="dex">遠程靈巧型 (DEX +4 物攻)</option>
+                <option value="int">法術智力型 (INT +4 魔攻)</option>
+              </select>
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  margin-left: 10px;
+                  font-size: 12px;
+                  cursor: pointer;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="statIncludeEnchantsCheck"
+                  checked
+                  onchange="onStatSettingChange()"
+                />
+                計入附魔頁加成
+              </label>
+              <button
+                onclick="resetStatAlloc()"
+                style="color: var(--accent-red); margin-left: 6px"
+              >
+                🔄 重置配點 (歸 1)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下方左右並排 -->
+        <div class="stats-layout">
+          <!-- 左側：基礎屬性(含基底與反推) + 詳細屬性 -->
+          <div class="stats-sidebar-col">
+            <aside class="sidebar-panel">
+              <div class="panel-header">
+                <span>📋 基礎屬性</span>
+                <button
+                  onclick="resetBaseOffsets()"
+                  style="
+                    padding: 2px 8px;
+                    font-size: 11px;
+                    color: var(--accent-red);
+                  "
+                >
+                  🔄 歸零基底
+                </button>
+              </div>
+              <div
+                style="
+                  font-size: 11px;
+                  color: var(--text-sub);
+                  margin-bottom: 6px;
+                "
+              >
+                💡 改「面板數值」會自動反推「基底」，按右側加點則顯示紅色暫增
+              </div>
+              <div class="base-stat-table-header">
+                <span>屬性</span>
+                <span style="text-align: center">基底</span>
+                <span style="text-align: center">面板數值</span>
+                <span style="text-align: right">暫增</span>
+              </div>
+              <div id="statsBaseSummaryContent"></div>
+            </aside>
+
+            <aside class="sidebar-panel">
+              <div class="panel-header">
+                <span>📈 詳細屬性 (邊際換算 %)</span>
+                <span
+                  style="font-size: 11px; color: #ff5c5c"
+                  id="statsPendingBadgeDetail"
+                ></span>
+              </div>
+              <div id="statsDetailSummaryContent"></div>
+            </aside>
+          </div>
+
+          <!-- 右側：6 維配點模擬 (剩餘點數移到此處!) & Job 加成 & 外部微調 -->
+          <div class="stats-main-content">
+            <div class="equip-card" style="margin-bottom: 14px">
+              <div class="equip-header">
+                <span class="equip-title">👤 六維素質配點模擬</span>
+                <span class="equip-sum-level" id="statsJobHintTag"
+                  >主屬性偵測中...</span
+                >
+              </div>
+
+              <!-- 剩餘點數醒目進度條（直接放在配點按鈕正上方） -->
+              <div class="awakening-status-box stat-points-banner">
+                <div>
+                  <span class="badge badge-auto" id="statPointsBadge"
+                    >配點試算</span
+                  >
+                  <strong class="stat-remaining-big" id="statPointsSummaryText">
+                    剩餘點數: 0
+                  </strong>
+                </div>
+                <div id="statPointsDetailText" style="color: var(--text-sub)">
+                  計算中...
+                </div>
+              </div>
+
+              <div class="stat-alloc-table-header">
+                <span>屬性</span>
+                <span style="text-align: center">減點</span>
+                <span style="text-align: center">全部</span>
+                <span style="text-align: center">素質加點</span>
+                <span style="text-align: center">本次加點</span>
+                <span style="text-align: center">所需</span>
+                <span style="text-align: center">加點</span>
+              </div>
+              <div id="statAllocRows"></div>
+
+              <div class="stat-confirm-bar" id="statConfirmBar">
+                <span
+                  id="statPendingNotice"
+                  style="font-size: 12px; color: var(--text-sub)"
+                >
+                  尚未有暫時試點變更
+                </span>
+                <div class="btn-group">
+                  <button
+                    onclick="cancelPendingStats()"
+                    id="btnCancelPending"
+                    disabled
+                    style="color: var(--accent-red)"
+                  >
+                    ❌ 取消本次配點
+                  </button>
+                  <button
+                    onclick="confirmPendingStats()"
+                    id="btnConfirmPending"
+                    disabled
+                    class="btn-success"
+                  >
+                    ✅ 確定套用配點
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 仿遊戲：當前 Job 加成 & 其他屬性來源 -->
+            <div class="equip-card" style="margin-bottom: 14px">
+              <div class="equip-header">
+                <span class="equip-title"
+                  >🪽 當前 Job 加成 &amp; 其他屬性來源</span
+                >
+                <span class="equip-sum-level" style="color: var(--text-sub)"
+                  >全部 = 素質加點 + Job + 其他 + 附魔(含%)</span
+                >
+              </div>
+              <div class="job-bonus-grid" id="statJobBonusGrid"></div>
+            </div>
+
+            <!-- 可折疊：外部百分比 / 能力微調區 -->
+            <div class="equip-card">
+              <div
+                class="equip-header"
+                style="cursor: pointer"
+                onclick="toggleStatsExtraBox()"
+              >
+                <span class="equip-title"
+                  >🧩 外部能力補正區 (稱號 / 精煉 / 卡片 /
+                  技能被動暫代，點擊展開/收合)</span
+                >
+                <span class="equip-sum-level" id="statsExtraToggleTag"
+                  >▼ 展開微調</span
+                >
+              </div>
+              <div
+                id="statsExtraAdjustBox"
+                style="display: none; margin-top: 10px"
+              >
+                <p
+                  style="
+                    font-size: 11px;
+                    color: var(--text-sub);
+                    margin-bottom: 10px;
+                  "
+                >
+                  💡 在 Phase 2B 裝備鍛造與 Phase 3
+                  卡片上線前，可先在此填入來自精煉、神格、卡片或被動技能的額外 %
+                  或固定點數，方便與遊戲內詳細屬性面板 100% 對齊。
+                </p>
+                <div class="stats-adjust-grid" id="statsAdjustGrid"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      <!-- 其餘尚未實作的頁面 -->
       <div id="tabEquip" class="tab-pane">
         <div class="placeholder-card"><h3>⚔️ 裝備鍛造庫 (Phase 2)</h3></div>
       </div>
@@ -269,10 +517,11 @@
       </div>
     </div>
 
-    <script src="js/database.js?v=3"></script>
-    <script src="js/storage.js?v=3"></script>
-    <script src="js/enchant.js?v=3"></script>
-    <script src="js/main.js?v=3"></script>
+    <script src="js/database.js?v=8"></script>
+    <script src="js/storage.js?v=8"></script>
+    <script src="js/enchant.js?v=8"></script>
+    <script src="js/stats.js?v=8"></script>
+    <script src="js/main.js?v=8"></script>
     <script>
       (function () {
         let lastHeight = 0;

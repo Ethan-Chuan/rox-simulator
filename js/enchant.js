@@ -2,6 +2,8 @@
  * 附魔計算引擎與互動控制
  */
 let currentEditorCategory = "weapon";
+let latestEnchantTotals = {};
+const ENCHANTS_BACKUP_KEY = "rox_sim_enchants_backup_v1";
 
 function initDefaultEnchants() {
   BASE_SLOTS.forEach((slot) => {
@@ -78,7 +80,9 @@ function evaluateAwakening() {
     let totalLv = 0;
     if (playerProfile.enchants[slot.id]) {
       playerProfile.enchants[slot.id].forEach((line) => {
-        totalLv += parseInt(line.level || 0);
+        if (line.city && line.city !== "none") {
+          totalLv += parseInt(line.level || 0);
+        }
       });
     }
 
@@ -143,6 +147,13 @@ function onWeaponModeChange(newMode) {
   saveProfile();
 }
 
+function updateRestoreEnchantsButton() {
+  const btn = document.getElementById("btnRestoreEnchants");
+  if (!btn) return;
+  const hasBackup = !!localStorage.getItem(ENCHANTS_BACKUP_KEY);
+  btn.style.display = hasBackup ? "inline-block" : "none";
+}
+
 function renderEnchantSlots() {
   const container = document.getElementById("enchantEquipGrid");
   if (!container) return;
@@ -161,23 +172,28 @@ function renderEnchantSlots() {
       const ench =
         playerProfile.enchants[slot.id] && playerProfile.enchants[slot.id][i]
           ? playerProfile.enchants[slot.id][i]
-          : { city: "prontera", affix: "str", level: 15 };
+          : { city: "none", affix: "", level: 15 };
 
-      if (conf.enabled) slotTotalLvl += parseInt(ench.level || 0);
+      const isNone = !ench.city || ench.city === "none";
+      const rowDisabled = !conf.enabled || isNone;
+      if (conf.enabled && !isNone) slotTotalLvl += parseInt(ench.level || 0);
+
+      const rawInit = !conf.enabled || isNone ? "-" : "+0";
+      const finalInit = !conf.enabled ? "禁用" : isNone ? "未附魔" : "+0";
 
       rowsHtml += `
         <div class="enchant-row" id="row_${slot.id}_${i}">
           <select onchange="onCityChange('${slot.id}', ${i}, this.value)" ${!conf.enabled ? "disabled" : ""}>
             ${generateCityOptions(slot.category, ench.city)}
           </select>
-          <select id="affix_${slot.id}_${i}" onchange="onAffixChange('${slot.id}', ${i}, this.value)" ${!conf.enabled ? "disabled" : ""}>
-            ${generateAffixOptions(slot.category, ench.city, ench.affix)}
+          <select id="affix_${slot.id}_${i}" onchange="onAffixChange('${slot.id}', ${i}, this.value)" ${rowDisabled ? "disabled" : ""}>
+            ${isNone ? `<option value="">— 無詞條 —</option>` : generateAffixOptions(slot.category, ench.city, ench.affix)}
           </select>
-          <select onchange="onLevelChange('${slot.id}', ${i}, this.value)" ${!conf.enabled ? "disabled" : ""}>
+          <select onchange="onLevelChange('${slot.id}', ${i}, this.value)" ${rowDisabled ? "disabled" : ""}>
             ${generateLevelOptions(ench.level)}
           </select>
-          <div class="val-raw" id="val_raw_${slot.id}_${i}">+0</div>
-          <div class="val-final" id="val_final_${slot.id}_${i}">+0</div>
+          <div class="val-raw" id="val_raw_${slot.id}_${i}">${rawInit}</div>
+          <div class="val-final" id="val_final_${slot.id}_${i}">${finalInit}</div>
         </div>
       `;
     }
@@ -211,17 +227,23 @@ function renderEnchantSlots() {
   };
   document.getElementById("weaponModeTag").innerText =
     modeNames[playerProfile.weaponGrip] || modeNames["2H"];
+
+  updateRestoreEnchantsButton();
 }
 
 function generateCityOptions(category, selectedCity) {
+  const noneOpt = `<option value="none" ${!selectedCity || selectedCity === "none" ? "selected" : ""}>— 未附魔 —</option>`;
   const catCities = ACTIVE_DB[category];
-  if (!catCities) return "";
-  return CITY_ORDER.filter((item) => catCities[item.key] !== undefined)
+  if (!catCities) return noneOpt;
+  const cityOpts = CITY_ORDER.filter(
+    (item) => catCities[item.key] !== undefined,
+  )
     .map(
       (item) =>
         `<option value="${item.key}" ${item.key === selectedCity ? "selected" : ""}>${item.name}</option>`,
     )
     .join("");
+  return noneOpt + cityOpts;
 }
 
 function generateAffixOptions(category, cityKey, selectedAffix) {
@@ -249,10 +271,15 @@ function generateLevelOptions(selectedLv) {
 
 function onCityChange(slotId, lineIdx, newCity) {
   playerProfile.enchants[slotId][lineIdx].city = newCity;
-  const slot = BASE_SLOTS.find((s) => s.id === slotId);
-  const affixSelect = document.getElementById(`affix_${slotId}_${lineIdx}`);
-  affixSelect.innerHTML = generateAffixOptions(slot.category, newCity, "");
-  playerProfile.enchants[slotId][lineIdx].affix = affixSelect.value;
+  if (newCity === "none") {
+    playerProfile.enchants[slotId][lineIdx].affix = "";
+  } else {
+    const slot = BASE_SLOTS.find((s) => s.id === slotId);
+    const cityObj = ACTIVE_DB[slot.category]?.[newCity];
+    const firstKey = cityObj ? Object.keys(cityObj.affixes)[0] : "";
+    playerProfile.enchants[slotId][lineIdx].affix = firstKey;
+  }
+  renderEnchantSlots();
   updateCalculations();
   saveProfile();
 }
@@ -267,6 +294,58 @@ function onLevelChange(slotId, lineIdx, newLv) {
   playerProfile.enchants[slotId][lineIdx].level = parseInt(newLv);
   updateCalculations();
   saveProfile();
+}
+
+function clearAllEnchants() {
+  if (
+    !confirm(
+      "確定要清空全身 8 件裝備的所有附魔詞條嗎？（清空前會自動備份，可隨時復原）",
+    )
+  ) {
+    return;
+  }
+
+  const hasAnyEnchant = BASE_SLOTS.some((slot) =>
+    (playerProfile.enchants[slot.id] || []).some(
+      (line) => line.city && line.city !== "none",
+    ),
+  );
+  if (hasAnyEnchant) {
+    localStorage.setItem(
+      ENCHANTS_BACKUP_KEY,
+      JSON.stringify(playerProfile.enchants),
+    );
+  }
+
+  BASE_SLOTS.forEach((slot) => {
+    playerProfile.enchants[slot.id] = [
+      { city: "none", affix: "", level: 15 },
+      { city: "none", affix: "", level: 15 },
+      { city: "none", affix: "", level: 15 },
+    ];
+  });
+  renderEnchantSlots();
+  updateCalculations();
+  saveProfile();
+  showToast("🧹 已清空全身附魔！（可點擊「↩️ 復原附魔」恢復）");
+}
+
+function restoreClearedEnchants() {
+  const backupStr = localStorage.getItem(ENCHANTS_BACKUP_KEY);
+  if (!backupStr) {
+    alert("找不到清空前的附魔備份資料！");
+    return;
+  }
+  try {
+    playerProfile.enchants = JSON.parse(backupStr);
+    renderEnchantSlots();
+    updateCalculations();
+    saveProfile();
+    triggerFlashEffect();
+    showToast("↩️ 已復原清空前的全身附魔資料！");
+  } catch (e) {
+    alert("備份資料讀取失敗！");
+  }
 }
 
 function formatSummaryAffixName(rawName) {
@@ -342,7 +421,11 @@ function updateCalculations() {
         if (finalEl) finalEl.innerText = "禁用";
         continue;
       }
-      if (!ench) continue;
+      if (!ench || !ench.city || ench.city === "none") {
+        if (rawEl) rawEl.innerText = "-";
+        if (finalEl) finalEl.innerText = "未附魔";
+        continue;
+      }
 
       currentSlotTotalLvl += parseInt(ench.level || 0);
 
@@ -386,6 +469,15 @@ function updateCalculations() {
   });
 
   renderSummaryPanel(totalsByKey);
+
+  latestEnchantTotals = totalsByKey;
+  if (
+    typeof renderStatsUI === "function" &&
+    typeof updateStatsCalculations === "function"
+  ) {
+    renderStatsUI();
+    updateStatsCalculations();
+  }
 }
 
 function renderSummaryPanel(totalsByKey) {

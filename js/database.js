@@ -1,6 +1,6 @@
 /**
  * ====================================================================================
- * ROX 全職業對照表 (四轉最終名稱 + Phase 2 主屬性/攻擊類型設定)
+ * ROX 全職業對照表 (四轉最終名稱 + Phase 2 主屬性/HP/SP係數設定)
  * 含舊版存檔代號相容轉換表 (LEGACY_JOB_MAP)
  */
 const JOB_DATABASE = [
@@ -11,6 +11,8 @@ const JOB_DATABASE = [
     name: "盧恩龍爵 (騎士 / 盧恩)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 5.0,
+    spPerLvInt: 0.25,
   },
   {
     id: "royal_guard_4th",
@@ -18,6 +20,8 @@ const JOB_DATABASE = [
     name: "帝國聖衛軍 (十字軍 / 皇家)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 5.2,
+    spPerLvInt: 0.25,
   },
 
   // ✨ 服事系
@@ -27,6 +31,8 @@ const JOB_DATABASE = [
     name: "樞機主教 (牧師 / 主教)",
     primaryStat: "int",
     atkType: "magic",
+    hpPerLvVit: 2.2,
+    spPerLvInt: 0.35,
   },
   {
     id: "sura_4th",
@@ -34,6 +40,8 @@ const JOB_DATABASE = [
     name: "聖裁者 (武僧 / 修羅)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 3.2,
+    spPerLvInt: 0.28,
   },
 
   // 🔮 魔法師系
@@ -43,6 +51,8 @@ const JOB_DATABASE = [
     name: "禁咒魔導士 (巫師 / 咒術)",
     primaryStat: "int",
     atkType: "magic",
+    hpPerLvVit: 2.0,
+    spPerLvInt: 0.35,
   },
   {
     id: "sorcerer_4th",
@@ -50,6 +60,8 @@ const JOB_DATABASE = [
     name: "元素支配者 (賢者 / 元素使)",
     primaryStat: "int",
     atkType: "magic",
+    hpPerLvVit: 2.1,
+    spPerLvInt: 0.35,
   },
 
   // 🗡️ 盜賊系
@@ -59,6 +71,8 @@ const JOB_DATABASE = [
     name: "十字影武 (刺客 / 斬首)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 2.8,
+    spPerLvInt: 0.24,
   },
   {
     id: "shadow_chaser_4th",
@@ -66,6 +80,8 @@ const JOB_DATABASE = [
     name: "深淵追跡者 (流氓 / 逐影)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 2.8,
+    spPerLvInt: 0.25,
   },
 
   // 🏹 弓箭手系
@@ -75,6 +91,8 @@ const JOB_DATABASE = [
     name: "風鷹狩獵者 (獵人 / 遊俠)",
     primaryStat: "dex",
     atkType: "ranged",
+    hpPerLvVit: 2.4,
+    spPerLvInt: 0.25,
   },
   {
     id: "minstrel_4th",
@@ -82,6 +100,8 @@ const JOB_DATABASE = [
     name: "天籟頌者 (詩人 / 樂師)",
     primaryStat: "dex",
     atkType: "ranged",
+    hpPerLvVit: 2.4,
+    spPerLvInt: 0.28,
   },
   {
     id: "wanderer_4th",
@@ -89,6 +109,8 @@ const JOB_DATABASE = [
     name: "樂之舞靈 (舞孃 / 浪姬)",
     primaryStat: "dex",
     atkType: "ranged",
+    hpPerLvVit: 2.4,
+    spPerLvInt: 0.28,
   },
 
   // ⚒️ 商人系
@@ -98,6 +120,8 @@ const JOB_DATABASE = [
     name: "機甲神匠 (鐵匠 / 工匠)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 3.4,
+    spPerLvInt: 0.25,
   },
   {
     id: "genetic_4th",
@@ -105,6 +129,8 @@ const JOB_DATABASE = [
     name: "生命締造者 (鍊金 / 基因)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 3.2,
+    spPerLvInt: 0.28,
   },
 
   // 🌟 擴充與特殊職業
@@ -114,6 +140,8 @@ const JOB_DATABASE = [
     name: "天帝 (跆拳 / 拳聖)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 3.0,
+    spPerLvInt: 0.25,
   },
   {
     id: "soul_linker_4th",
@@ -121,6 +149,8 @@ const JOB_DATABASE = [
     name: "契靈士 (悟靈士 / 獵靈士)",
     primaryStat: "int",
     atkType: "magic",
+    hpPerLvVit: 2.2,
+    spPerLvInt: 0.32,
   },
   {
     id: "ninja_male_4th",
@@ -128,6 +158,8 @@ const JOB_DATABASE = [
     name: "蜃氣樓 (男忍 / 影狼 / 須佐)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 2.6,
+    spPerLvInt: 0.28,
   },
   {
     id: "ninja_female_4th",
@@ -135,13 +167,18 @@ const JOB_DATABASE = [
     name: "不知火 (女忍 / 朧 / 月讀)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 2.6,
+    spPerLvInt: 0.28,
   },
   {
     id: "rebellion_4th",
     group: "🌟 擴充與特殊職業",
     name: "夜行使 (神槍手 / 反叛者)",
-    primaryStat: ["dex", "luk"],
+    primaryStat: "dex",
     atkType: "ranged",
+    hpPerLvVit: 2.53,
+    spPerLvInt: 0.25,
+    testedHp: true,
   },
   {
     id: "super_novice_4th",
@@ -149,14 +186,29 @@ const JOB_DATABASE = [
     name: "終極初心者 (超級初心者)",
     primaryStat: "str",
     atkType: "melee",
+    hpPerLvVit: 1.9,
+    spPerLvInt: 0.25,
   },
   {
     id: "summoner_4th",
     group: "🌟 擴充與特殊職業",
     name: "魂靈師 (喵族 / 召喚師)",
-    primaryStat: "int",
-    atkType: "magic",
+    primaryStat: "str",
+    atkType: "melee",
+    hpPerLvVit: 1.8,
+    spPerLvInt: 0.24,
+    testedHp: true,
+    testedSp: true,
   },
+];
+
+const STAT_META = [
+  { key: "str", name: "力量", short: "STR" },
+  { key: "agi", name: "敏捷", short: "AGI" },
+  { key: "vit", name: "體質", short: "VIT" },
+  { key: "int", name: "智力", short: "INT" },
+  { key: "dex", name: "靈巧", short: "DEX" },
+  { key: "luk", name: "幸運", short: "LUK" },
 ];
 
 // 舊版存檔代號自動相容轉換

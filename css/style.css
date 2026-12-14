@@ -97,6 +97,10 @@ button:hover {
   background: var(--border-color);
   color: #fff;
 }
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 button.btn-primary {
   background: #24588f;
   border-color: #3498db;
@@ -144,7 +148,7 @@ button.btn-success {
   display: block;
 }
 
-/* 只有在角色附魔配置分頁內部，才採用左右分割排版 */
+/* 角色附魔配置分頁左右分割排版 */
 .enchant-layout {
   display: grid;
   grid-template-columns: 1fr 340px;
@@ -155,13 +159,11 @@ button.btn-success {
 .enchant-layout.full-width {
   grid-template-columns: 1fr !important;
 }
-/* 中等寬度（例如嵌入部落格 iframe）時，略微縮窄右側面板以保留左右並排 */
 @media (max-width: 1300px) {
   .enchant-layout {
     grid-template-columns: 1fr 295px;
   }
 }
-/* 只有窄於 820px（手機或平板直向）才改成上下排版 */
 @media (max-width: 820px) {
   .enchant-layout {
     grid-template-columns: 1fr;
@@ -194,6 +196,7 @@ button.btn-success {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 .control-bar select {
   background: var(--bg-subcard);
@@ -284,6 +287,8 @@ button.btn-success {
   margin-bottom: 8px;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 5px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .equip-title {
   font-weight: bold;
@@ -298,7 +303,6 @@ button.btn-success {
   font-weight: bold;
 }
 
-/* 彈性 fr 比例欄位 */
 .enchant-table-header {
   display: grid;
   grid-template-columns: minmax(78px, 1fr) minmax(100px, 1.35fr) 64px 48px 56px;
@@ -344,7 +348,7 @@ button.btn-success {
   overflow: hidden;
 }
 
-/* 右側面板 */
+/* 側邊面板 */
 .sidebar-panel {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -408,7 +412,7 @@ button.btn-success {
   margin-left: 3px;
 }
 
-/* 資料庫管理頁 (全螢幕展示) */
+/* 資料庫管理頁 */
 .db-editor-box {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -472,4 +476,382 @@ button.btn-success {
   padding: 40px;
   text-align: center;
   color: var(--text-sub);
+}
+
+/* ===== Phase 2A: 人物素質模擬模組 (#tabStats) 完整版 ===== */
+.stats-layout {
+  display: grid;
+  grid-template-columns: 410px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.stats-sidebar-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stats-sidebar-col .sidebar-panel {
+  position: static;
+  max-height: none;
+  overflow-y: visible;
+}
+
+@media (max-width: 1120px) {
+  .stats-layout {
+    grid-template-columns: 1fr;
+  }
+  .stats-sidebar-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .stats-sidebar-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stats-main-content {
+  min-width: 0;
+}
+
+#tabStats .control-group input[type="number"] {
+  background: var(--bg-subcard);
+  color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 4px 6px;
+  text-align: center;
+}
+
+#tabStats input[type="number"]::-webkit-inner-spin-button,
+#tabStats input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#tabStats input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* 置於配點表正上方的剩餘點數進度條 */
+.stat-points-banner {
+  margin-bottom: 10px;
+  border-color: rgba(245, 176, 65, 0.4);
+  background: rgba(245, 176, 65, 0.06);
+}
+
+.stat-remaining-big {
+  margin-left: 8px;
+  font-size: 15px;
+  color: var(--accent-gold);
+}
+
+/* 左側基礎屬性 4 欄 (屬性 | 基底 | 面板數值 | 暫增) */
+.base-stat-table-header,
+.base-stat-row {
+  display: grid;
+  grid-template-columns: 78px 82px 98px 1fr;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 12px;
+}
+
+.base-stat-table-header {
+  font-size: 11px;
+  color: var(--text-sub);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 4px;
+  padding-bottom: 5px;
+}
+
+.base-stat-row {
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+}
+
+.base-offset-input,
+.base-total-input {
+  width: 100%;
+  padding: 3px 6px;
+  text-align: center;
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.base-total-input {
+  color: #fff;
+  font-weight: bold;
+}
+
+.base-total-input.is-highlight {
+  color: var(--accent-gold);
+}
+
+.base-total-input:focus,
+.base-offset-input:focus {
+  border-color: var(--accent-gold);
+  outline: none;
+}
+
+.base-delta-cell {
+  text-align: right;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+/* 右側六維配點 7 欄均勻比例 */
+.stat-alloc-table-header,
+.stat-alloc-row {
+  display: grid;
+  grid-template-columns: 1.35fr 0.9fr 0.9fr 0.9fr 0.75fr 0.55fr 0.9fr;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 4px;
+}
+
+.stat-alloc-table-header {
+  font-size: 11px;
+  color: var(--text-sub);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+.stat-alloc-row {
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+}
+
+.stat-alloc-row.is-primary-stat {
+  background: rgba(250, 204, 21, 0.06);
+  border-radius: 6px;
+}
+
+.stat-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.stat-tag-primary {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(250, 204, 21, 0.18);
+  color: var(--accent-gold);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+}
+
+.stat-tag-sub {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(99, 179, 237, 0.16);
+  color: #63b3ed;
+}
+
+.stat-input-cell input,
+.stat-mini-input input {
+  width: 100%;
+  max-width: 78px;
+  margin: 0 auto;
+  display: block;
+  text-align: center;
+  padding: 4px 4px;
+  background: var(--bg-subcard);
+  color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.stat-input-cell input.is-pending-input {
+  border-color: #4ade80;
+  color: #4ade80;
+  font-weight: bold;
+}
+
+.stat-pending-cell {
+  text-align: center;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+.stat-pending-cell.pending-pos {
+  color: #4ade80;
+}
+
+.stat-pending-cell.pending-neg {
+  color: #ff5c5c;
+}
+
+.stat-pending-cell.pending-zero {
+  color: var(--text-sub);
+  opacity: 0.6;
+}
+
+.stat-btn-cell {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.stat-btn-cell button {
+  padding: 3px 4px;
+  font-size: 11px;
+  min-width: 30px;
+}
+
+.stat-cost-cell {
+  text-align: center;
+}
+
+.cost-pill {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
+  font-weight: bold;
+  font-size: 11px;
+}
+
+.stat-total-cell {
+  text-align: center;
+  font-weight: bold;
+  color: var(--accent-gold);
+  font-size: 13px;
+}
+
+.stat-preview-num {
+  color: #ff5c5c;
+  font-weight: bold;
+}
+
+.stat-pending-delta {
+  color: #ff5c5c;
+  font-weight: bold;
+  margin-left: 4px;
+}
+
+.stat-confirm-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.stat-confirm-bar.has-pending {
+  border-color: rgba(255, 92, 92, 0.5);
+  background: rgba(255, 92, 92, 0.06);
+}
+
+/* 仿遊戲「當前 Job 加成」2 欄卡片 */
+.job-bonus-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+
+@media (max-width: 760px) {
+  .job-bonus-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.job-bonus-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.job-bonus-name {
+  font-weight: bold;
+  min-width: 82px;
+}
+
+.job-bonus-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job-bonus-inputs label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.job-bonus-inputs input {
+  width: 54px;
+  padding: 3px 5px;
+  text-align: center;
+  background: var(--bg-subcard);
+  color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.job-bonus-ench {
+  font-size: 11px;
+  color: #4ade80;
+  min-width: 65px;
+  text-align: right;
+}
+
+.stats-adjust-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.stats-adjust-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-adjust-item label {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.stats-adjust-item input {
+  padding: 4px 8px;
+  background: var(--bg-subcard);
+  color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+@media (max-width: 820px) {
+  .stat-alloc-table-header {
+    display: none;
+  }
+  .stat-alloc-row {
+    grid-template-columns: 1fr 1fr;
+    padding: 10px 6px;
+  }
 }

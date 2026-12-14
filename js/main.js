@@ -45,6 +45,14 @@ function switchTab(tabId, btnEl) {
   }
 }
 
+// 頂部配裝名稱 / 等級 / 版本上限 / 職業變動時同步存檔與重算素質
+function onProfileHeaderChange() {
+  saveProfile();
+  if (typeof renderStatsUI === "function") {
+    renderStatsUI();
+  }
+}
+
 // 將存檔資料套用至全站介面，並觸發各模組渲染與計算
 function applyProfileToUI() {
   // 1. 頂部共用資訊列
@@ -52,6 +60,11 @@ function applyProfileToUI() {
   document.getElementById("profileName").value =
     playerProfile.profileName || "預設配裝";
   document.getElementById("baseLv").value = playerProfile.baseLv || 170;
+
+  const maxLvEl = document.getElementById("serverMaxLv");
+  if (maxLvEl) {
+    maxLvEl.value = playerProfile.serverMaxLv || 170;
+  }
 
   const jobSelect = document.getElementById("jobClass");
   jobSelect.value = playerProfile.jobClass || JOB_DATABASE[0].id;
@@ -82,12 +95,11 @@ function applyProfileToUI() {
   renderEnchantSlots();
   updateCalculations();
 
-  // 未來 Phase 2~4 只要在這裡依序補上呼叫即可：
-  // renderEquipSlots();
-  // renderStatsPanel();
+  if (typeof renderStatsUI === "function") {
+    renderStatsUI();
+  }
 }
 
-// 網頁載入啟動點
 window.onload = function () {
   loadProfile();
 };
