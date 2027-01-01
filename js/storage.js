@@ -10,6 +10,7 @@ function createDefaultStatsProfile() {
     atkStatOverride: "auto", // "auto" | "str" | "dex" | "int"
     includeEnchants: true,
     includeEquips: true,
+    includeCards: true,
     alloc: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 },
     jobBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
     otherBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
@@ -88,6 +89,9 @@ function ensureStatsProfile() {
   if (playerProfile.stats.includeEquips === undefined) {
     playerProfile.stats.includeEquips = true;
   }
+  if (playerProfile.stats.includeCards === undefined) {
+    playerProfile.stats.includeCards = true;
+  }
   ["alloc", "jobBonus", "otherBonus", "otherPctBonus"].forEach((group) => {
     playerProfile.stats[group] = Object.assign({}, def[group], playerProfile.stats[group] || {});
   });
@@ -163,6 +167,9 @@ function loadProfile() {
     ensureEquipProfile();
     migrateLegacyProfileKeys();
   }
+  if (typeof ensureCardsProfile === "function") {
+    ensureCardsProfile();
+  }
   applyProfileToUI();
 }
 
@@ -203,6 +210,9 @@ function importJsonFile(e) {
         ensureEquipProfile();
         migrateLegacyProfileKeys();
       }
+      if (typeof ensureCardsProfile === "function") {
+        ensureCardsProfile();
+      }
       applyProfileToUI();
       saveProfile();
       triggerFlashEffect();
@@ -229,6 +239,10 @@ function resetDefaults() {
     delete playerProfile.equip;
     if (typeof ensureEquipProfile === "function") {
       ensureEquipProfile();
+    }
+    delete playerProfile.cards;
+    if (typeof ensureCardsProfile === "function") {
+      ensureCardsProfile();
     }
     initDefaultEnchants();
     applyProfileToUI();

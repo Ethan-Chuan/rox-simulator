@@ -276,6 +276,8 @@ function onEquipJobFilterChange() {
   if (typeof syncJobWeaponGrip === "function") syncJobWeaponGrip();
   if (typeof saveProfile === "function") saveProfile();
   renderEquipUI();
+  if (typeof renderCardsUI === "function") renderCardsUI();
+  if (typeof renderStatsUI === "function") renderStatsUI();
 }
 
 function getCatalogItem(itemId) {

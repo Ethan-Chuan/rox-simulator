@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=15" />
+    <link rel="stylesheet" href="css/style.css?v=19" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -352,6 +352,24 @@
                 />
                 計入裝備鍛造
               </label>
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  margin-left: 8px;
+                  font-size: 12px;
+                  cursor: pointer;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="statIncludeCardsCheck"
+                  checked
+                  onchange="onStatSettingChange()"
+                />
+                計入卡片與覺醒
+              </label>
               <button
                 onclick="resetStatAlloc()"
                 style="color: var(--accent-red); margin-left: 6px"
@@ -669,8 +687,8 @@
     </div>
 
     <script src="js/database.js?v=12"></script>
-    <script src="js/storage.js?v=12"></script>
-    <script src="js/enchant.js?v=12"></script>
+    <script src="js/storage.js?v=13"></script>
+    <script src="js/enchant.js?v=13"></script>
     <script src="js/data/equip_suits.js?v=1"></script>
     <script src="js/data/equip_suit_bonus.js?v=1"></script>
     <script src="js/data/equip_white.js?v=1"></script>
@@ -680,9 +698,16 @@
     <script src="js/data/equip_effects.js?v=1"></script>
     <script src="js/data/equip_effect_bonus.js?v=2"></script>
     <script src="js/equip_db.js?v=13"></script>
-    <script src="js/equip.js?v=18"></script>
-    <script src="js/stats.js?v=16"></script>
-    <script src="js/main.js?v=12"></script>
+    <script src="js/equip.js?v=19"></script>
+    <script src="js/data/cards_normal.js?v=1"></script>
+    <script src="js/data/cards_boss.js?v=1"></script>
+    <script src="js/data/cards_event.js?v=2"></script>
+    <script src="js/data/card_suits.js?v=2"></script>
+    <script src="js/data/card_awakening.js?v=1"></script>
+    <script src="js/card_db.js?v=4"></script>
+    <script src="js/cards.js?v=5"></script>
+    <script src="js/stats.js?v=17"></script>
+    <script src="js/main.js?v=13"></script>
     <script>
       (function () {
         let lastHeight = 0;

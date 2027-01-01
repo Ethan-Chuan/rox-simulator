@@ -163,6 +163,7 @@ function onWeaponModeChange(newMode) {
   renderEnchantSlots();
   updateCalculations();
   if (typeof renderEquipUI === "function") renderEquipUI();
+  if (typeof renderCardsUI === "function") renderCardsUI();
   if (typeof renderStatsUI === "function") renderStatsUI();
   saveProfile();
 }
