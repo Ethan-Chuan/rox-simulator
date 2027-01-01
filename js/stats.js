@@ -194,6 +194,52 @@ function getEnchantBonusForStats() {
   };
 }
 
+const EXTRA_STAT_LABEL_MAP = {
+  size_large: { label: "大體型增傷 %", isPct: true },
+  size_medium: { label: "中體型增傷 %", isPct: true },
+  size_small: { label: "小體型增傷 %", isPct: true },
+  race_angel: { label: "對天使系增傷 %", isPct: true },
+  race_demon: { label: "對惡魔系增傷 %", isPct: true },
+  race_formless: { label: "對無形系增傷 %", isPct: true },
+  race_insect: { label: "對昆蟲系增傷 %", isPct: true },
+  race_fish: { label: "對魚貝系增傷 %", isPct: true },
+  race_human: { label: "對人形系增傷 %", isPct: true },
+  race_undead: { label: "對不死系增傷 %", isPct: true },
+  race_dragon: { label: "對龍族系增傷 %", isPct: true },
+  race_plant: { label: "對植物系增傷 %", isPct: true },
+  race_brute: { label: "對動物系增傷 %", isPct: true },
+  race_red_angel: { label: "受天使系減傷 %", isPct: true },
+  race_red_demon: { label: "受惡魔系減傷 %", isPct: true },
+  race_red_formless: { label: "受無形系減傷 %", isPct: true },
+  race_red_insect: { label: "受昆蟲系減傷 %", isPct: true },
+  race_red_fish: { label: "受魚貝系減傷 %", isPct: true },
+  race_red_human: { label: "受人形系減傷 %", isPct: true },
+  race_red_undead: { label: "受不死系減傷 %", isPct: true },
+  race_red_dragon: { label: "受龍族系減傷 %", isPct: true },
+  race_red_plant: { label: "受植物系減傷 %", isPct: true },
+  race_red_brute: { label: "受動物系減傷 %", isPct: true },
+  elem_tgt_neutral: { label: "對無屬性魔物增傷 %", isPct: true },
+  elem_tgt_fire: { label: "對火屬性魔物增傷 %", isPct: true },
+  elem_tgt_water: { label: "對水屬性魔物增傷 %", isPct: true },
+  elem_tgt_wind: { label: "對風屬性魔物增傷 %", isPct: true },
+  elem_tgt_earth: { label: "對地屬性魔物增傷 %", isPct: true },
+  elem_tgt_poison: { label: "對毒屬性魔物增傷 %", isPct: true },
+  elem_tgt_holy: { label: "對聖屬性魔物增傷 %", isPct: true },
+  elem_tgt_dark: { label: "對暗屬性魔物增傷 %", isPct: true },
+  elem_tgt_ghost: { label: "對念屬性魔物增傷 %", isPct: true },
+  elem_tgt_undead: { label: "對不死屬性魔物增傷 %", isPct: true },
+  elem_red_neutral: { label: "受無屬性魔物減傷 %", isPct: true },
+  elem_red_fire: { label: "受火屬性魔物減傷 %", isPct: true },
+  elem_red_water: { label: "受水屬性魔物減傷 %", isPct: true },
+  elem_red_wind: { label: "受風屬性魔物減傷 %", isPct: true },
+  elem_red_earth: { label: "受地屬性魔物減傷 %", isPct: true },
+  elem_red_poison: { label: "受毒屬性魔物減傷 %", isPct: true },
+  elem_red_holy: { label: "受聖屬性魔物減傷 %", isPct: true },
+  elem_red_dark: { label: "受暗屬性魔物減傷 %", isPct: true },
+  elem_red_ghost: { label: "受念屬性魔物減傷 %", isPct: true },
+  elem_red_undead: { label: "受不死屬性魔物減傷 %", isPct: true },
+};
+
 function escapeStatsHtml(val) {
   return String(val == null ? "" : val)
     .replace(/&/g, "&amp;")
@@ -258,8 +304,9 @@ function collectExtraDetailedStats() {
 
     const def = dictMap[key];
     const enchInfo = t[key];
-    const label = def ? def.label : enchInfo ? enchInfo.name : key;
-    const isPct = def ? def.unit === "%" : enchInfo ? !!enchInfo.isPct : false;
+    const extraMeta = EXTRA_STAT_LABEL_MAP[key];
+    const label = def ? def.label : extraMeta ? extraMeta.label : enchInfo ? enchInfo.name : key;
+    const isPct = def ? def.unit === "%" : extraMeta ? extraMeta.isPct : enchInfo ? !!enchInfo.isPct : false;
     groups[bucket].push({ key, label, val, isPct });
   });
 
@@ -1007,6 +1054,35 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
   const hpRegenLabel = Math.abs(base.hpRegenPct - 1) > 1e-4 ? `HP 恢復 (${base.hpRegenPct.toFixed(1)}% MaxHP)` : "HP 恢復 (1% MaxHP)";
   const spRegenLabel = Math.abs(base.spRegenPct - 1) > 1e-4 ? `SP 恢復 (${base.spRegenPct.toFixed(1)}% MaxSP)` : "SP 恢復 (1% MaxSP)";
 
+  const includeEquip = playerProfile.stats.includeEquips !== false;
+  const activeExclusives =
+    includeEquip && typeof latestEquipExclusives !== "undefined" && Array.isArray(latestEquipExclusives) ? latestEquipExclusives : [];
+  const exclusiveSectionHtml =
+    activeExclusives.length > 0
+      ? `
+      <div class="stat-section">
+        <div class="stat-section-title">裝備專屬效果（實戰參考）</div>
+        ${activeExclusives
+          .map((ex) => {
+            const tag = ex.hasPassive
+              ? `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 常駐已計入</span>`
+              : ex.skippedDuplicate
+                ? `<span style="color:var(--text-sub);">（同裝備僅生效 1 件）</span>`
+                : ex.skippedSlotOnly
+                  ? `<span style="color:var(--text-sub);">（僅主手生效）</span>`
+                  : ex.minRefineHint != null
+                    ? `<span style="color:var(--text-sub);">（精煉 +${ex.minRefineHint} 起計入）</span>`
+                    : `<span style="color:var(--text-sub);">（觸發型）</span>`;
+            return `
+          <div class="eq-set-item ${ex.hasPassive ? "is-active" : ""}" style="margin-bottom:6px;">
+            <div><strong>${escapeStatsHtml(ex.name)}</strong> <small style="color:var(--text-sub);">(改${ex.ascendLv})</small>${tag}</div>
+            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(ex.text).replace(/\n/g, "<br>")}</div>
+          </div>`;
+          })
+          .join("")}
+      </div>`
+      : "";
+
   detailBox.innerHTML = `
     <div class="stat-section">
       <div class="stat-section-title">邊際遞減換算 % (含附魔與裝備最終%)</div>
@@ -1109,5 +1185,6 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     ${renderExtraSection("PVP 對戰特化", extraGroups.pvp, "highlight")}
     ${renderExtraSection("元素 / 體型 / 種族特化", extraGroups.elemRaceSize, "green")}
     ${renderExtraSection("其他 / 自訂詞條", extraGroups.custom)}
+    ${exclusiveSectionHtml}
   `;
 }
