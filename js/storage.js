@@ -27,6 +27,12 @@ function createDefaultStatsProfile() {
       antiCritPts: 0,
       aspdPts: 0,
       hastePts: 0,
+      pPenPts: 0,
+      mPenPts: 0,
+      pDmgAdd: 0,
+      mDmgAdd: 0,
+      pDmgRed: 0,
+      mDmgRed: 0,
     },
     flatAdjust: {
       p_atk: 0,
@@ -37,6 +43,7 @@ function createDefaultStatsProfile() {
       crit_pts: 0,
       crit_pct: 0,
       final_crit: 0,
+      crit_dmg: 0,
       haste_pts: 0,
       haste_pct: 0,
       final_haste: 0,
@@ -51,6 +58,14 @@ function createDefaultStatsProfile() {
       anti_crit_pts: 0,
       anti_crit_pct: 0,
       final_anti_crit: 0,
+      p_pen: 0,
+      m_pen: 0,
+      final_pen: 0,
+      final_m_pen: 0,
+      p_dmg_add: 0,
+      m_dmg_add: 0,
+      final_p_dmg: 0,
+      final_m_dmg: 0,
     },
   };
 }
@@ -188,8 +203,8 @@ function importJsonFile(e) {
         ensureEquipProfile();
         migrateLegacyProfileKeys();
       }
-      saveProfile();
       applyProfileToUI();
+      saveProfile();
       triggerFlashEffect();
       showToast(`✅ 成功讀入存檔：${playerProfile.profileName}！`);
     } catch (err) {

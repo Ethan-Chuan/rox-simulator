@@ -347,7 +347,6 @@ function computeEquipTotalsSilent() {
     const v = parseFloat(val) || 0;
     if (v !== 0) totals[key] = (totals[key] || 0) + v;
   };
-  const setPieces = {};
   const suitPieces = {};
 
   EQUIP_SLOT_META.forEach((m) => {
@@ -367,12 +366,6 @@ function computeEquipTotalsSilent() {
     const ascLv = parseInt(s.ascendLv) || 0;
     const minAsc = (item && item.minAscend) || 0;
 
-    if (item && item.set) {
-      if (!setPieces[item.set]) setPieces[item.set] = [];
-      for (let c = 0; c < pieceCount; c++) {
-        setPieces[item.set].push(ascLv);
-      }
-    }
     if (item && Array.isArray(item.suits) && item.suits.length > 0) {
       item.suits.forEach((si) => {
         if (!suitPieces[si]) suitPieces[si] = [];
@@ -394,54 +387,17 @@ function computeEquipTotalsSilent() {
     addVal("final_dmg_red", wAwk.finalDmgRed);
   }
 
-  // 套裝常駐固定效果計入 (金套3件、貝思波依第3高件改良階級)
-  const appliedSetBonuses = [];
+  // 套裝常駐固定效果計入（依 EQUIP_SUITS_DATA + EQUIP_SUIT_BONUS 映射）
+  let appliedSetBonuses = [];
   if (eq.applySetBonuses !== false) {
-    Object.entries(setPieces).forEach(([setId, ascList]) => {
-      const sorted = [...ascList].sort((a, b) => b - a);
-      const count = sorted.length;
-      if (count < 3) return;
-      const tier3Asc = sorted[2];
-
-      if (setId === "set_g_admonish") {
-        addVal("final_p_dmg", 10);
-        addVal("final_m_dmg", 10);
-        addVal("final_p_reduce", 10);
-        addVal("final_m_reduce", 10);
-        appliedSetBonuses.push("訓誡化身(3件)：雙終傷附加/減免 +10%");
-      } else if (setId === "set_g_spring") {
-        addVal("max_hp_pct", 20);
-        addVal("final_p_dmg", 10);
-        addVal("final_m_dmg", 10);
-        appliedSetBonuses.push("洩能湧泉(3件)：MaxHP +20%、雙終傷附加 +10%");
-      } else if (setId === "set_g_frozen") {
-        addVal("vit", 40);
-        addVal("int", 40);
-        addVal("dex", 40);
-        addVal("final_p_dmg", 10);
-        addVal("final_m_dmg", 10);
-        appliedSetBonuses.push("冰封(3件)：體/智/靈 +40、雙終傷附加 +10%");
-      } else if (setId === "set_g_warfare") {
-        addVal("vit", 40);
-        addVal("str", 40);
-        addVal("agi", 40);
-        addVal("final_p_dmg", 10);
-        addVal("final_m_dmg", 10);
-        appliedSetBonuses.push("以戰養戰(3件)：體/力/敏 +40、雙終傷附加 +10%");
-      } else if (setId === "set_p_vesper") {
-        const tierMult = Math.max(0, tier3Asc - 6) + 1;
-        addVal("max_hp_pct", -25 * tierMult);
-        addVal("p_atk_pct", 15 * tierMult);
-        addVal("m_atk_pct", 15 * tierMult);
-        addVal("final_dmg_deepen", 8 * tierMult);
-        appliedSetBonuses.push(`貝思波(通用${tier3Asc})：MaxHP -${25 * tierMult}%、雙攻 +${15 * tierMult}%、加深 +${8 * tierMult}%`);
-      }
-    });
+    const suitRes = computeSuitBonusTotals(suitPieces);
+    Object.entries(suitRes.bonuses).forEach(([k, v]) => addVal(k, v));
+    appliedSetBonuses = suitRes.appliedSetBonuses;
   }
 
   latestEquipTotals = totals;
   latestEquipTotalsInitialized = true;
-  return { totals, setPieces, suitPieces, upgAwk, refAwk, wAwk };
+  return { totals, suitPieces, appliedSetBonuses, upgAwk, refAwk, wAwk };
 }
 
 function updateEquipCalculations() {
@@ -674,14 +630,53 @@ function formatSuitRarityTag(rarities) {
   return rarities.map((r) => map[r] || r).join("/");
 }
 
+function pickSuitEffect(tier, relLv) {
+  const effects = (tier && tier.effects) || [];
+  if (effects.length === 0) return null;
+  if (relLv < effects[0].from) return effects[0];
+  return effects.find((e) => relLv >= e.from && relLv <= e.to) || effects[effects.length - 1];
+}
+
+function computeSuitBonusTotals(suitPieces) {
+  const bonuses = {};
+  const appliedSetBonuses = [];
+  if (typeof EQUIP_SUITS_DATA === "undefined" || typeof EQUIP_SUIT_BONUS === "undefined" || !suitPieces) {
+    return { bonuses, appliedSetBonuses };
+  }
+  const addBonus = (key, val) => {
+    const v = parseFloat(val);
+    if (!Number.isFinite(v) || v === 0) return;
+    bonuses[key] = (bonuses[key] || 0) + v;
+  };
+
+  Object.entries(suitPieces).forEach(([si, list]) => {
+    const suit = EQUIP_SUITS_DATA[si];
+    if (!suit) return;
+    const bonusMap = EQUIP_SUIT_BONUS[suit.name];
+    if (!bonusMap) return;
+    const sorted = [...list].sort((a, b) => b.ascendLv - a.ascendLv || b.relLv - a.relLv);
+    const count = sorted.length;
+    (suit.tiers || []).forEach((t) => {
+      const tierMap = bonusMap[t.count];
+      if (!tierMap || count < t.count) return;
+      const eff = sorted[t.count - 1];
+      const effect = pickSuitEffect(t, eff ? eff.relLv : 0);
+      if (!effect || !Array.isArray(effect.values)) return;
+      Object.entries(tierMap).forEach(([valIdx, statKeys]) => {
+        const num = parseFloat(effect.values[Number(valIdx)]);
+        if (!Number.isFinite(num) || num === 0) return;
+        statKeys.forEach((k) => addBonus(k, num));
+      });
+      appliedSetBonuses.push(`${suit.name}(${t.count}件)`);
+    });
+  });
+
+  return { bonuses, appliedSetBonuses };
+}
+
 function formatSuitTierText(tier, relLv) {
   const parts = tier.text || [];
-  const effects = tier.effects || [];
-  let chosen = null;
-  if (effects.length > 0) {
-    chosen = effects.find((e) => relLv >= e.from && relLv <= e.to) || effects[effects.length - 1];
-    if (relLv < effects[0].from) chosen = effects[0];
-  }
+  const chosen = pickSuitEffect(tier, relLv);
   const vals = chosen ? chosen.values || [] : [];
   let out = "";
   for (let i = 0; i < parts.length; i++) {
@@ -715,7 +710,7 @@ function renderEquipSummary(totals, suitPieces, upgAwk, refAwk, wAwk) {
           .map(([si, list]) => {
             const suit = EQUIP_SUITS_DATA[si];
             if (!suit) return "";
-            const sorted = [...list].sort((a, b) => b.ascendLv - a.ascendLv);
+            const sorted = [...list].sort((a, b) => b.ascendLv - a.ascendLv || b.relLv - a.relLv);
             const count = sorted.length;
             const rarTag = formatSuitRarityTag(suit.rarities);
             const maxTierActive = (suit.tiers || []).some((t) => count >= t.count);
@@ -727,8 +722,16 @@ function renderEquipSummary(totals, suitPieces, upgAwk, refAwk, wAwk) {
                 const relLv = active ? eff.relLv : 0;
                 const desc = formatSuitTierText(t, relLv);
                 const ascNote = active ? `（吃改${eff.ascendLv}）` : `（未達 ${t.count} 件，預設預覽）`;
+                const hasPanelBonus =
+                  active &&
+                  typeof EQUIP_SUIT_BONUS !== "undefined" &&
+                  EQUIP_SUIT_BONUS[suit.name] &&
+                  EQUIP_SUIT_BONUS[suit.name][t.count];
+                const appliedBadge = hasPanelBonus
+                  ? ` <span style="color:var(--accent-green, #34d399);font-weight:bold;">✓ 已計入面板</span>`
+                  : "";
                 return `<div class="eq-set-desc" style="margin-top:4px;opacity:${active ? "1" : "0.6"};">
-              <span style="color:${active ? "var(--accent-green, #34d399)" : "var(--text-muted, #94a3b8)"};">[${t.count}件${t.skill ? " · " + t.skill : ""}]</span> ${ascNote}<br>${desc}
+              <span style="color:${active ? "var(--accent-green, #34d399)" : "var(--text-muted, #94a3b8)"};">[${t.count}件${t.skill ? " · " + t.skill : ""}]</span>${appliedBadge} ${ascNote}<br>${desc}
             </div>`;
               })
               .join("");

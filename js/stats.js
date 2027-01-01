@@ -110,7 +110,11 @@ function getEnchantBonusForStats() {
   const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
   const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
 
-  const getFinal = (key) => (t[key] ? t[key].final : 0) + (parseFloat(eq[key]) || 0);
+  const getFinal = (key) => {
+    const tv = t[key] ? parseFloat(t[key].final) : 0;
+    const ev = parseFloat(eq[key]);
+    return (Number.isFinite(tv) ? tv : 0) + (Number.isFinite(ev) ? ev : 0);
+  };
 
   return {
     flat: {
@@ -134,12 +138,31 @@ function getEnchantBonusForStats() {
       m_atk: getFinal("m_atk"),
       p_atk_pct: getFinal("p_atk_pct"),
       m_atk_pct: getFinal("m_atk_pct"),
+      p_pen: getFinal("p_pen"),
+      m_pen: getFinal("m_pen"),
+      p_pen_pct: getFinal("p_pen_pct"),
+      m_pen_pct: getFinal("m_pen_pct"),
+      final_pen: getFinal("final_pen"),
+      final_m_pen: getFinal("final_m_pen"),
+      p_dmg_add: getFinal("p_dmg_add"),
+      m_dmg_add: getFinal("m_dmg_add"),
+      p_dmg_add_pct: getFinal("p_dmg_add_pct"),
+      m_dmg_add_pct: getFinal("m_dmg_add_pct"),
+      final_p_dmg: getFinal("final_p_dmg"),
+      final_m_dmg: getFinal("final_m_dmg"),
+      p_dmg_reduce: getFinal("p_dmg_reduce"),
+      m_dmg_reduce: getFinal("m_dmg_reduce"),
+      p_reduce_pct: getFinal("p_reduce_pct"),
+      m_reduce_pct: getFinal("m_reduce_pct"),
+      final_p_reduce: getFinal("final_p_reduce"),
+      final_m_reduce: getFinal("final_m_reduce"),
       aspd_pts: getFinal("aspd_pts"),
       aspd_pct: getFinal("aspd_pct"),
       final_aspd: getFinal("final_aspd"),
       crit_pts: getFinal("crit_pts"),
       crit_pct: getFinal("crit_pct"),
       final_crit: getFinal("final_crit"),
+      crit_dmg: getFinal("crit_dmg"),
       haste_pts: getFinal("haste_pts"),
       haste_pct: getFinal("haste_pct"),
       final_haste: getFinal("final_haste"),
@@ -163,10 +186,92 @@ function getEnchantBonusForStats() {
       max_hp_pct: getFinal("max_hp_pct"),
       max_sp: getFinal("max_sp"),
       max_sp_pct: getFinal("max_sp_pct"),
+      hp_regen_pct: getFinal("hp_regen_pct"),
+      sp_regen_pct: getFinal("sp_regen_pct"),
       final_dmg_deepen: getFinal("final_dmg_deepen"),
       final_dmg_red: getFinal("final_dmg_red"),
     },
   };
+}
+
+function escapeStatsHtml(val) {
+  return String(val == null ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// 彙整附魔與裝備之進階/PVP/元素/種族體型詞條（僅回傳非 0 項目）
+function collectExtraDetailedStats() {
+  const includeEnch = playerProfile.stats.includeEnchants !== false;
+  const includeEquip = playerProfile.stats.includeEquips !== false;
+
+  if (includeEquip && typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
+    computeEquipTotalsSilent();
+  }
+
+  const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
+  const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
+
+  const dictMap = {};
+  const dictOrder = {};
+  if (typeof STAT_DICT !== "undefined") {
+    STAT_DICT.forEach((d, idx) => {
+      dictMap[d.key] = d;
+      dictOrder[d.key] = idx;
+    });
+  }
+
+  const utilityKeys = new Set([
+    "heal_bonus",
+    "heal_receive_bonus",
+    "p_lifesteal",
+    "m_lifesteal",
+    "p_reflect",
+    "m_reflect",
+    "debuff_reduce",
+    "debuff_resist",
+    "debuff_pen",
+    "debuff_boost",
+  ]);
+
+  const allKeys = new Set([...Object.keys(t), ...Object.keys(eq)]);
+  const groups = {
+    utility: [],
+    pvp: [],
+    elemRaceSize: [],
+    custom: [],
+  };
+
+  allKeys.forEach((key) => {
+    const val = (t[key] ? t[key].final : 0) + (parseFloat(eq[key]) || 0);
+    if (!Number.isFinite(val) || Math.abs(val) < 1e-6) return;
+
+    let bucket = null;
+    if (utilityKeys.has(key)) bucket = "utility";
+    else if (key.startsWith("pvp_")) bucket = "pvp";
+    else if (key.startsWith("elem_") || key.startsWith("size_") || key.startsWith("race_")) bucket = "elemRaceSize";
+    else if (key.startsWith("custom_")) bucket = "custom";
+    if (!bucket) return;
+
+    const def = dictMap[key];
+    const enchInfo = t[key];
+    const label = def ? def.label : enchInfo ? enchInfo.name : key;
+    const isPct = def ? def.unit === "%" : enchInfo ? !!enchInfo.isPct : false;
+    groups[bucket].push({ key, label, val, isPct });
+  });
+
+  Object.values(groups).forEach((arr) => {
+    arr.sort((a, b) => {
+      const ia = dictOrder[a.key] !== undefined ? dictOrder[a.key] : 99999;
+      const ib = dictOrder[b.key] !== undefined ? dictOrder[b.key] : 99999;
+      return ia - ib || a.key.localeCompare(b.key);
+    });
+  });
+
+  return groups;
 }
 
 function computeCapabilitySnapshot(statValues, includeExternal) {
@@ -236,6 +341,19 @@ function computeCapabilitySnapshot(statValues, includeExternal) {
   const totalMDefPts = Math.floor((statMDef + ext * (ench.m_def + adj.m_def)) * (1 + ext * (ench.m_def_pct / 100))) + offNum("mDefPts");
   const totalMDefPct = convertWhiteStat(totalMDefPts, 25, 5) + ext * ench.final_m_def;
 
+  const totalPPenPts = Math.floor(ext * (ench.p_pen + (adj.p_pen || 0)) * (1 + ext * (ench.p_pen_pct / 100))) + offNum("pPenPts");
+  const totalPPenPct = convertWhiteStat(totalPPenPts, 25, 5) + ext * (ench.final_pen + (adj.final_pen || 0));
+
+  const totalMPenPts = Math.floor(ext * (ench.m_pen + (adj.m_pen || 0)) * (1 + ext * (ench.m_pen_pct / 100))) + offNum("mPenPts");
+  const totalMPenPct = convertWhiteStat(totalMPenPts, 25, 5) + ext * (ench.final_m_pen + (adj.final_m_pen || 0));
+
+  const totalPDmgAdd = Math.floor(ext * (ench.p_dmg_add + (adj.p_dmg_add || 0)) * (1 + ext * (ench.p_dmg_add_pct / 100))) + offNum("pDmgAdd");
+  const totalMDmgAdd = Math.floor(ext * (ench.m_dmg_add + (adj.m_dmg_add || 0)) * (1 + ext * (ench.m_dmg_add_pct / 100))) + offNum("mDmgAdd");
+
+  const totalPDmgRed = Math.floor(ext * ench.p_dmg_reduce * (1 + ext * (ench.p_reduce_pct / 100))) + offNum("pDmgRed");
+  const totalMDmgRed = Math.floor(ext * ench.m_dmg_reduce * (1 + ext * (ench.m_reduce_pct / 100))) + offNum("mDmgRed");
+
+  const critDmg = ext * (ench.crit_dmg + (adj.crit_dmg || 0));
   const critDmgRed = calcVitCritDmgRed(statValues.vit) + ext * ench.crit_dmg_reduce;
 
   const vitHpGain = Math.floor(baseLv * jobInfo.hpPerLvVit * statValues.vit * odin.vit);
@@ -250,6 +368,7 @@ function computeCapabilitySnapshot(statValues, includeExternal) {
     aspdPct: totalAspdPct,
     critPts: totalCritPts,
     critPct: totalCritPct,
+    critDmg,
     antiCritPts: totalAntiCritPts,
     antiCritPct: totalAntiCritPct,
     hastePts: totalHastePts,
@@ -264,10 +383,36 @@ function computeCapabilitySnapshot(statValues, includeExternal) {
     pDefPct: totalPDefPct,
     mDefPts: totalMDefPts,
     mDefPct: totalMDefPct,
+    pPenPts: totalPPenPts,
+    pPenPct: totalPPenPct,
+    mPenPts: totalMPenPts,
+    mPenPct: totalMPenPct,
+    pDmgAdd: totalPDmgAdd,
+    mDmgAdd: totalMDmgAdd,
+    pDmgAddPct: ext * ench.p_dmg_add_pct,
+    mDmgAddPct: ext * ench.m_dmg_add_pct,
+    finalPDmg: ext * (ench.final_p_dmg + (adj.final_p_dmg || 0)),
+    finalMDmg: ext * (ench.final_m_dmg + (adj.final_m_dmg || 0)),
+    pDmgRed: totalPDmgRed,
+    mDmgRed: totalMDmgRed,
+    pRedPct: ext * ench.p_reduce_pct,
+    mRedPct: ext * ench.m_reduce_pct,
+    finalPReduce: ext * ench.final_p_reduce,
+    finalMReduce: ext * ench.final_m_reduce,
     critDmgRed,
     hpGain: totalHpGain,
     spGain: totalSpGain,
-    hasHighTierWarning: totalCritPts > 35000 || totalAntiCritPts > 35000 || totalHitPts > 35000 || totalFleePts > 35000 || totalPDefPts > 35000 || totalMDefPts > 35000,
+    hpRegenPct: Math.max(0, 1 + ext * ench.hp_regen_pct),
+    spRegenPct: Math.max(0, 1 + ext * ench.sp_regen_pct),
+    hasHighTierWarning:
+      totalCritPts > 35000 ||
+      totalAntiCritPts > 35000 ||
+      totalHitPts > 35000 ||
+      totalFleePts > 35000 ||
+      totalPDefPts > 35000 ||
+      totalMDefPts > 35000 ||
+      totalPPenPts > 35000 ||
+      totalMPenPts > 35000,
     finalDmgDeepen: ext * ench.final_dmg_deepen,
     finalDmgRed: ext * ench.final_dmg_red,
   };
@@ -474,6 +619,15 @@ function renderStatsAdjustGrid() {
     { group: "flatAdjust", key: "haste_pts", label: "額外急速點數" },
     { group: "flatAdjust", key: "final_haste", label: "額外最終急速 %" },
     { group: "flatAdjust", key: "final_hit", label: "額外最終命中 % (如蛇眼)" },
+    { group: "flatAdjust", key: "p_pen", label: "額外物防穿透點數" },
+    { group: "flatAdjust", key: "final_pen", label: "額外最終物防穿透 %" },
+    { group: "flatAdjust", key: "m_pen", label: "額外魔防穿透點數" },
+    { group: "flatAdjust", key: "final_m_pen", label: "額外最終魔防穿透 %" },
+    { group: "flatAdjust", key: "crit_dmg", label: "額外暴傷附加 %" },
+    { group: "flatAdjust", key: "p_dmg_add", label: "額外物傷附加" },
+    { group: "flatAdjust", key: "m_dmg_add", label: "額外魔傷附加" },
+    { group: "flatAdjust", key: "final_p_dmg", label: "額外最終物傷附加 %" },
+    { group: "flatAdjust", key: "final_m_dmg", label: "額外最終魔傷附加 %" },
   ];
 
   grid.innerHTML = fields
@@ -695,7 +849,7 @@ function onCalibrateInput(snapKey, targetGameVal) {
   const rawSnap = computeCapabilitySnapshot(baseStats, true);
   const rawVal = rawSnap[snapKey] || 0;
   const parsed = parseFloat(targetGameVal);
-  st.baseOffsets[snapKey] = isNaN(parsed) ? prevOff : Math.round(parsed - rawVal);
+  st.baseOffsets[snapKey] = !Number.isFinite(parsed) ? prevOff : Math.round(parsed - rawVal);
 
   saveProfile();
   updateStatsCalculations();
@@ -737,6 +891,12 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     { key: "mAtk", label: "魔法攻擊", highlight: true },
     { key: "pDefPts", label: "物理防禦", highlight: false },
     { key: "mDefPts", label: "魔法防禦", highlight: false },
+    { key: "pPenPts", label: "物防穿透", highlight: false },
+    { key: "mPenPts", label: "魔防穿透", highlight: false },
+    { key: "pDmgAdd", label: "物傷附加", highlight: false },
+    { key: "mDmgAdd", label: "魔傷附加", highlight: false },
+    { key: "pDmgRed", label: "物傷減免", highlight: false },
+    { key: "mDmgRed", label: "魔傷減免", highlight: false },
     { key: "hitPts", label: "命中", highlight: false },
     { key: "fleePts", label: "閃避", highlight: false },
     { key: "critPts", label: "暴擊", highlight: false },
@@ -788,10 +948,10 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
   `;
   baseBox.innerHTML = baseHtml;
 
-  const baseHpRegen = Math.floor(base.hpGain * 0.01);
-  const prevHpRegen = Math.floor(preview.hpGain * 0.01);
-  const baseSpRegen = Math.floor(base.spGain * 0.01);
-  const prevSpRegen = Math.floor(preview.spGain * 0.01);
+  const baseHpRegen = Math.max(0, Math.floor(Math.max(0, base.hpGain) * (base.hpRegenPct / 100)));
+  const prevHpRegen = Math.max(0, Math.floor(Math.max(0, preview.hpGain) * (preview.hpRegenPct / 100)));
+  const baseSpRegen = Math.max(0, Math.floor(Math.max(0, base.spGain) * (base.spRegenPct / 100)));
+  const prevSpRegen = Math.max(0, Math.floor(Math.max(0, preview.spGain) * (preview.spRegenPct / 100)));
 
   const fmtIntDelta = (bVal, pVal) => {
     const diff = pVal - bVal;
@@ -800,6 +960,52 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     const sign = diff > 0 ? "+" : "";
     return `${baseStr}<span class="stat-pending-delta">${sign}${diff.toLocaleString()}</span>`;
   };
+
+  const fmtPctVal = (v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+  const fmtExtraVal = (item) => {
+    if (item.isPct) return `${item.val >= 0 ? "+" : ""}${item.val.toFixed(2)}%`;
+    const r = Math.round(item.val * 10) / 10;
+    const txt = Number.isInteger(r) ? r.toLocaleString() : r.toFixed(1);
+    return `${r >= 0 ? "+" : ""}${txt}`;
+  };
+
+  const extraGroups = collectExtraDetailedStats();
+  const renderExtraSection = (title, items, valClass = "") => {
+    if (!items || items.length === 0) return "";
+    const rows = items
+      .map(
+        (it) => `
+      <div class="stat-row">
+        <span class="stat-label">${escapeStatsHtml(it.label)}:</span>
+        <span class="stat-value ${valClass}">${fmtExtraVal(it)}</span>
+      </div>`,
+      )
+      .join("");
+    return `
+      <div class="stat-section">
+        <div class="stat-section-title">${title}</div>
+        ${rows}
+      </div>`;
+  };
+
+  const dmgPctExtras = [
+    Math.abs(base.pDmgAddPct) > 1e-6 ? { label: "物傷附加 %", val: base.pDmgAddPct, cls: "green" } : null,
+    Math.abs(base.mDmgAddPct) > 1e-6 ? { label: "魔傷附加 %", val: base.mDmgAddPct, cls: "green" } : null,
+    Math.abs(base.pRedPct) > 1e-6 ? { label: "物傷減免 %", val: base.pRedPct, cls: "" } : null,
+    Math.abs(base.mRedPct) > 1e-6 ? { label: "魔傷減免 %", val: base.mRedPct, cls: "" } : null,
+  ]
+    .filter(Boolean)
+    .map(
+      (r) => `
+      <div class="stat-row">
+        <span class="stat-label">${r.label}:</span>
+        <span class="stat-value ${r.cls}">${fmtPctVal(r.val)}</span>
+      </div>`,
+    )
+    .join("");
+
+  const hpRegenLabel = Math.abs(base.hpRegenPct - 1) > 1e-4 ? `HP 恢復 (${base.hpRegenPct.toFixed(1)}% MaxHP)` : "HP 恢復 (1% MaxHP)";
+  const spRegenLabel = Math.abs(base.spRegenPct - 1) > 1e-4 ? `SP 恢復 (${base.spRegenPct.toFixed(1)}% MaxSP)` : "SP 恢復 (1% MaxSP)";
 
   detailBox.innerHTML = `
     <div class="stat-section">
@@ -825,12 +1031,24 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
         <span class="stat-value highlight">-${fmtFloatDelta(base.hasteCtSec, preview.hasteCtSec, "s")}</span>
       </div>
       <div class="stat-row">
+        <span class="stat-label">最終急速 %:</span>
+        <span class="stat-value highlight">${fmtPctVal(base.finalHastePct)}</span>
+      </div>
+      <div class="stat-row">
         <span class="stat-label">最終命中 %:</span>
         <span class="stat-value">${fmtFloatDelta(base.hitPct, preview.hitPct, "%")}</span>
       </div>
       <div class="stat-row">
         <span class="stat-label">最終閃避 %:</span>
         <span class="stat-value">${fmtFloatDelta(base.fleePct, preview.fleePct, "%")}</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終物防穿透 %:</span>
+        <span class="stat-value green">${fmtFloatDelta(base.pPenPct, preview.pPenPct, "%")}</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終魔防穿透 %:</span>
+        <span class="stat-value green">${fmtFloatDelta(base.mPenPct, preview.mPenPct, "%")}</span>
       </div>
       <div class="stat-row">
         <span class="stat-label">物理防禦效果 %:</span>
@@ -843,27 +1061,53 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     </div>
 
     <div class="stat-section">
-      <div class="stat-section-title">高級屬性 (5秒恢復)</div>
+      <div class="stat-section-title">傷害倍率與減傷 % (含套裝與武器覺醒)</div>
       <div class="stat-row">
-        <span class="stat-label">HP 恢復 (1% MaxHP):</span>
-        <span class="stat-value">${fmtIntDelta(baseHpRegen, prevHpRegen)}</span>
+        <span class="stat-label">暴傷附加 %:</span>
+        <span class="stat-value highlight">${fmtPctVal(base.critDmg)}</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label">SP 恢復 (1% MaxSP):</span>
-        <span class="stat-value">${fmtIntDelta(baseSpRegen, prevSpRegen)}</span>
+        <span class="stat-label">最終物理傷害附加 %:</span>
+        <span class="stat-value green">${fmtPctVal(base.finalPDmg)}</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終魔法傷害附加 %:</span>
+        <span class="stat-value green">${fmtPctVal(base.finalMDmg)}</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終物傷減免 %:</span>
+        <span class="stat-value">${fmtPctVal(base.finalPReduce)}</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終魔傷減免 %:</span>
+        <span class="stat-value">${fmtPctVal(base.finalMReduce)}</span>
+      </div>
+      ${dmgPctExtras}
+      <div class="stat-row">
+        <span class="stat-label">最終傷害加深 %:</span>
+        <span class="stat-value highlight">${fmtPctVal(base.finalDmgDeepen)}</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終傷害減免 %:</span>
+        <span class="stat-value highlight">${fmtPctVal(base.finalDmgRed)}</span>
       </div>
     </div>
 
     <div class="stat-section">
-      <div class="stat-section-title">武器覺醒獨立乘區 (最終傷加深/減免)</div>
+      <div class="stat-section-title">高級屬性 (5秒恢復)</div>
       <div class="stat-row">
-        <span class="stat-label">最終傷害加深 %:</span>
-        <span class="stat-value highlight">+${base.finalDmgDeepen.toFixed(1)}%</span>
+        <span class="stat-label">${hpRegenLabel}:</span>
+        <span class="stat-value">${fmtIntDelta(baseHpRegen, prevHpRegen)}</span>
       </div>
       <div class="stat-row">
-        <span class="stat-label">最終傷害減免 %:</span>
-        <span class="stat-value highlight">+${base.finalDmgRed.toFixed(1)}%</span>
+        <span class="stat-label">${spRegenLabel}:</span>
+        <span class="stat-value">${fmtIntDelta(baseSpRegen, prevSpRegen)}</span>
       </div>
     </div>
+
+    ${renderExtraSection("治療 / 吸血 / 反彈與負面狀態", extraGroups.utility)}
+    ${renderExtraSection("PVP 對戰特化", extraGroups.pvp, "highlight")}
+    ${renderExtraSection("元素 / 體型 / 種族特化", extraGroups.elemRaceSize, "green")}
+    ${renderExtraSection("其他 / 自訂詞條", extraGroups.custom)}
   `;
 }
