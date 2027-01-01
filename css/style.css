@@ -364,6 +364,55 @@ button.btn-success {
   white-space: nowrap;
   overflow: hidden;
 }
+@media (max-width: 520px) {
+  .enchant-table-header {
+    display: none;
+  }
+  .enchant-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+  }
+  .enchant-row select {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .enchant-row select:nth-child(1) {
+    grid-column: span 3;
+  }
+  .enchant-row select:nth-child(2) {
+    grid-column: span 3;
+  }
+  .enchant-row select:nth-child(3) {
+    grid-column: span 2;
+  }
+  .enchant-row .val-raw {
+    grid-column: span 2;
+    font-size: 12px;
+    text-align: right;
+  }
+  .enchant-row .val-raw::before {
+    content: "原 ";
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  .enchant-row .val-final {
+    grid-column: span 2;
+    font-size: 12px;
+    text-align: right;
+  }
+  .enchant-row .val-final::before {
+    content: "覺醒 ";
+    font-size: 11px;
+    font-weight: normal;
+    color: var(--text-sub);
+  }
+}
 
 /* 側邊面板 */
 .sidebar-panel {

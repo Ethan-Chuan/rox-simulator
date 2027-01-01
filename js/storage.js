@@ -188,8 +188,8 @@ function importJsonFile(e) {
         ensureEquipProfile();
         migrateLegacyProfileKeys();
       }
-      saveProfile();
       applyProfileToUI();
+      saveProfile();
       triggerFlashEffect();
       showToast(`✅ 成功讀入存檔：${playerProfile.profileName}！`);
     } catch (err) {
