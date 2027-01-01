@@ -39,6 +39,9 @@ function switchTab(tabId, btnEl) {
   if (tabId === "tabEquip" && typeof renderEquipUI === "function") {
     renderEquipUI();
   }
+  if (tabId === "tabCards" && typeof renderCardsUI === "function") {
+    renderCardsUI();
+  }
   if (tabId === "tabStats" && typeof renderStatsUI === "function") {
     renderStatsUI();
   }
@@ -74,6 +77,7 @@ function onProfileHeaderChange() {
   if (typeof renderEnchantSlots === "function") renderEnchantSlots();
   if (typeof updateCalculations === "function") updateCalculations();
   if (typeof renderEquipUI === "function") renderEquipUI();
+  if (typeof renderCardsUI === "function") renderCardsUI();
   if (typeof renderStatsUI === "function") renderStatsUI();
   saveProfile();
 }
@@ -129,9 +133,12 @@ function applyProfileToUI() {
   renderEnchantSlots();
   updateCalculations();
 
-  // 4. 裝備鍛造庫與六維素質頁（先算裝備再算六維）
+  // 4. 裝備鍛造庫、卡片系統與六維素質頁（先算裝備與卡片，再算六維）
   if (typeof renderEquipUI === "function") {
     renderEquipUI();
+  }
+  if (typeof renderCardsUI === "function") {
+    renderCardsUI();
   }
   if (typeof renderStatsUI === "function") {
     renderStatsUI();

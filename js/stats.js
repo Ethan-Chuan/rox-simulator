@@ -102,18 +102,24 @@ function getStatPointsStatus() {
 function getEnchantBonusForStats() {
   const includeEnch = playerProfile.stats.includeEnchants !== false;
   const includeEquip = playerProfile.stats.includeEquips !== false;
+  const includeCards = playerProfile.stats.includeCards !== false;
 
   if (includeEquip && typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
     computeEquipTotalsSilent();
   }
+  if (includeCards && typeof latestCardTotalsInitialized !== "undefined" && !latestCardTotalsInitialized && typeof computeCardTotalsSilent === "function") {
+    computeCardTotalsSilent();
+  }
 
   const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
   const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
+  const cd = includeCards && typeof latestCardTotals !== "undefined" ? latestCardTotals : {};
 
   const getFinal = (key) => {
     const tv = t[key] ? parseFloat(t[key].final) : 0;
     const ev = parseFloat(eq[key]);
-    return (Number.isFinite(tv) ? tv : 0) + (Number.isFinite(ev) ? ev : 0);
+    const cv = parseFloat(cd[key]);
+    return (Number.isFinite(tv) ? tv : 0) + (Number.isFinite(ev) ? ev : 0) + (Number.isFinite(cv) ? cv : 0);
   };
 
   return {
@@ -249,17 +255,22 @@ function escapeStatsHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
-// 彙整附魔與裝備之進階/PVP/元素/種族體型詞條（僅回傳非 0 項目）
+// 彙整附魔、裝備與卡片之進階/PVP/元素/種族體型詞條（僅回傳非 0 項目）
 function collectExtraDetailedStats() {
   const includeEnch = playerProfile.stats.includeEnchants !== false;
   const includeEquip = playerProfile.stats.includeEquips !== false;
+  const includeCards = playerProfile.stats.includeCards !== false;
 
   if (includeEquip && typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
     computeEquipTotalsSilent();
   }
+  if (includeCards && typeof latestCardTotalsInitialized !== "undefined" && !latestCardTotalsInitialized && typeof computeCardTotalsSilent === "function") {
+    computeCardTotalsSilent();
+  }
 
   const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
   const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
+  const cd = includeCards && typeof latestCardTotals !== "undefined" ? latestCardTotals : {};
 
   const dictMap = {};
   const dictOrder = {};
@@ -281,9 +292,11 @@ function collectExtraDetailedStats() {
     "debuff_resist",
     "debuff_pen",
     "debuff_boost",
+    "move_speed",
+    "sp_cost_pct",
   ]);
 
-  const allKeys = new Set([...Object.keys(t), ...Object.keys(eq)]);
+  const allKeys = new Set([...Object.keys(t), ...Object.keys(eq), ...Object.keys(cd)]);
   const groups = {
     utility: [],
     pvp: [],
@@ -292,11 +305,11 @@ function collectExtraDetailedStats() {
   };
 
   allKeys.forEach((key) => {
-    const val = (t[key] ? t[key].final : 0) + (parseFloat(eq[key]) || 0);
+    const val = (t[key] ? t[key].final : 0) + (parseFloat(eq[key]) || 0) + (parseFloat(cd[key]) || 0);
     if (!Number.isFinite(val) || Math.abs(val) < 1e-6) return;
 
     let bucket = null;
-    if (utilityKeys.has(key)) bucket = "utility";
+    if (utilityKeys.has(key) || key.startsWith("res_")) bucket = "utility";
     else if (key.startsWith("pvp_")) bucket = "pvp";
     else if (key.startsWith("elem_") || key.startsWith("size_") || key.startsWith("race_")) bucket = "elemRaceSize";
     else if (key.startsWith("custom_")) bucket = "custom";
@@ -304,7 +317,7 @@ function collectExtraDetailedStats() {
 
     const def = dictMap[key];
     const enchInfo = t[key];
-    const extraMeta = EXTRA_STAT_LABEL_MAP[key];
+    const extraMeta = EXTRA_STAT_LABEL_MAP[key] || (typeof CARD_EXTRA_STAT_LABELS !== "undefined" ? CARD_EXTRA_STAT_LABELS[key] : null);
     const label = def ? def.label : extraMeta ? extraMeta.label : enchInfo ? enchInfo.name : key;
     const isPct = def ? def.unit === "%" : extraMeta ? extraMeta.isPct : enchInfo ? !!enchInfo.isPct : false;
     groups[bucket].push({ key, label, val, isPct });
@@ -525,11 +538,13 @@ function renderStatsUI() {
   const overrideEl = document.getElementById("atkStatOverrideSelect");
   const incEl = document.getElementById("statIncludeEnchantsCheck");
   const incEqEl = document.getElementById("statIncludeEquipsCheck");
+  const incCardEl = document.getElementById("statIncludeCardsCheck");
   if (modeEl) modeEl.value = st.mode;
   if (extraEl) extraEl.value = st.extraStatPts;
   if (overrideEl) overrideEl.value = st.atkStatOverride;
   if (incEl) incEl.checked = st.includeEnchants !== false;
   if (incEqEl) incEqEl.checked = st.includeEquips !== false;
+  if (incCardEl) incCardEl.checked = st.includeCards !== false;
 
   renderStatAllocRows();
   renderJobBonusCard();
@@ -771,6 +786,8 @@ function onStatSettingChange() {
   if (incEl) st.includeEnchants = incEl.checked;
   const incEqEl = document.getElementById("statIncludeEquipsCheck");
   if (incEqEl) st.includeEquips = incEqEl.checked;
+  const incCardEl = document.getElementById("statIncludeCardsCheck");
+  if (incCardEl) st.includeCards = incCardEl.checked;
   saveProfile();
   renderStatAllocRows();
   renderJobBonusCard();
@@ -1169,9 +1186,50 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
       </div>`
       : "";
 
+  const includeCards = playerProfile.stats.includeCards !== false;
+  const activeCardSuits =
+    includeCards && typeof latestCardActiveSuits !== "undefined" && Array.isArray(latestCardActiveSuits) ? latestCardActiveSuits : [];
+  const cardSuitsSectionHtml =
+    activeCardSuits.length > 0
+      ? `
+      <div class="stat-section">
+        <div class="stat-section-title">套卡觸發效果</div>
+        ${activeCardSuits
+          .map(
+            (cs) => `
+          <div class="eq-set-item is-active" style="margin-bottom:6px;">
+            <div><strong>${escapeStatsHtml(cs.name)}</strong> <small style="color:var(--text-sub);">[${cs.matchedCount}/${cs.totalCount}]</small></div>
+            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(cs.effect).replace(/\n/g, "<br>")}</div>
+          </div>`,
+          )
+          .join("")}
+      </div>`
+      : "";
+
+  const activeCardSpecials =
+    includeCards && typeof latestCardSpecialEffects !== "undefined" && Array.isArray(latestCardSpecialEffects)
+      ? latestCardSpecialEffects
+      : [];
+  const cardSpecialsSectionHtml =
+    activeCardSpecials.length > 0
+      ? `
+      <div class="stat-section">
+        <div class="stat-section-title">卡片特殊效果（實戰參考）</div>
+        ${activeCardSpecials
+          .map(
+            (sp) => `
+          <div class="eq-set-item" style="margin-bottom:6px;">
+            <div><strong>${escapeStatsHtml(sp.cardName)}</strong> <small style="color:var(--text-sub);">[${escapeStatsHtml(sp.slotLabel)}]</small></div>
+            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(sp.text).replace(/\n/g, "<br>")}</div>
+          </div>`,
+          )
+          .join("")}
+      </div>`
+      : "";
+
   detailBox.innerHTML = `
     <div class="stat-section">
-      <div class="stat-section-title">邊際遞減換算 % (含附魔與裝備最終%)</div>
+      <div class="stat-section-title">邊際遞減換算 % (含附魔、裝備與卡片最終%)</div>
       <div class="stat-row">
         <span class="stat-label">最終攻速 %:</span>
         <span class="stat-value green">${fmtFloatDelta(base.aspdPct, preview.aspdPct, "%")}</span>
@@ -1273,5 +1331,7 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     ${renderExtraSection("其他 / 自訂詞條", extraGroups.custom)}
     ${suitsSectionHtml}
     ${exclusiveSectionHtml}
+    ${cardSuitsSectionHtml}
+    ${cardSpecialsSectionHtml}
   `;
 }

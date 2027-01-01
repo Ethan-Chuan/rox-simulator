@@ -1200,3 +1200,992 @@ button.btn-success {
   background: rgba(245, 176, 65, 0.16);
   color: var(--accent-gold);
 }
+
+
+/* ==========================================
+   Phase 3: 卡片插槽、套卡與卡片覺醒樣式
+   ========================================== */
+#tabCards .card-top-bar {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.card-awk-formula-hint {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--text-sub);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.card-subtabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  min-height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subcard);
+  color: var(--text-sub);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.card-subtab-btn.active {
+  background: rgba(52, 152, 219, 0.22);
+  border-color: var(--accent-blue);
+  color: var(--text-main);
+}
+
+.card-subtab-count {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subcard);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: bold;
+  font-style: normal;
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.card-inline-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.cards-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card-slot-section,
+.card-awk-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.card-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-gold);
+  margin-bottom: 10px;
+}
+
+.card-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+
+.card-slot-box {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card-slot-box.empty {
+  border-style: dashed;
+}
+
+.card-slot-box.card-border-gold {
+  border-color: rgba(245, 176, 65, 0.55);
+}
+
+.card-slot-box.card-border-blue {
+  border-color: rgba(52, 152, 219, 0.55);
+}
+
+.card-slot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-slot-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.card-slot-type {
+  font-size: 11px;
+  color: var(--text-sub);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.card-slot-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.card-slot-empty-body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.card-slot-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.card-slot-cardname {
+  font-size: 13px;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.card-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  line-height: 1.4;
+}
+
+.card-rar-gold {
+  background: rgba(245, 176, 65, 0.22);
+  color: #f8c471;
+  border: 1px solid rgba(245, 176, 65, 0.45);
+}
+.card-rar-blue {
+  background: rgba(52, 152, 219, 0.22);
+  color: #7cc4fa;
+  border: 1px solid rgba(52, 152, 219, 0.45);
+}
+.card-rar-white {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.card-src-mvp {
+  background: rgba(231, 76, 60, 0.22);
+  color: #ff8a80;
+}
+.card-src-mini {
+  background: rgba(155, 89, 182, 0.24);
+  color: #d7a8f7;
+}
+.card-src-instance {
+  background: rgba(26, 188, 156, 0.2);
+  color: #6ee7d2;
+}
+.card-src-event {
+  background: rgba(236, 72, 153, 0.22);
+  color: #f9a8d4;
+}
+.card-src-normal {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-sub);
+}
+
+.card-stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-stat-pill {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(46, 204, 113, 0.14);
+  color: #7dcea0;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-slot-suit-tag,
+.card-tag-suit {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(245, 176, 65, 0.16);
+  color: var(--accent-gold);
+}
+
+.card-special-line {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #f8c471;
+  background: rgba(245, 176, 65, 0.08);
+  border-left: 2px solid var(--accent-gold);
+  padding: 4px 6px;
+  border-radius: 3px;
+  word-break: break-word;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  min-height: 30px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.btn-xs {
+  padding: 2px 8px;
+  font-size: 11px;
+  min-height: 26px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.btn-danger-ghost {
+  color: var(--accent-red);
+  border-color: rgba(231, 76, 60, 0.4);
+}
+
+/* 選卡彈窗 */
+.card-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9900;
+  background: rgba(5, 9, 15, 0.78);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+}
+
+.card-modal-box {
+  width: min(760px, 100%);
+  max-height: 86vh;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.card-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-subcard);
+}
+
+.card-modal-filters {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-search-input {
+  width: 100%;
+  padding: 8px 10px;
+  min-height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.card-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-filter-row-between {
+  justify-content: space-between;
+}
+
+.card-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.card-filter-chip {
+  padding: 4px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subcard);
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.card-filter-chip.active {
+  background: rgba(52, 152, 219, 0.25);
+  border-color: var(--accent-blue);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.card-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-picker-count {
+  font-size: 12px;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-picker-list {
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-picker-item {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  padding: 9px 11px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.card-picker-item:hover {
+  border-color: var(--accent-blue);
+  background: #273447;
+}
+
+.card-picker-item.selected {
+  border-color: var(--accent-gold);
+  background: rgba(245, 176, 65, 0.12);
+}
+
+.card-picker-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-picker-item-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.card-picker-sub {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.card-empty-hint {
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--text-sub);
+}
+
+/* 卡片覺醒與典藏 */
+.card-awk-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card-awk-kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-awk-kpi span {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.card-awk-kpi strong {
+  font-size: 16px;
+  color: var(--accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-awk-col-legend {
+  display: grid;
+  grid-template-columns: 1.2fr 0.7fr 0.9fr 0.8fr;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-sub);
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 8px;
+}
+
+.card-awk-offset-group {
+  margin-bottom: 10px;
+}
+
+.card-awk-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.card-awk-offset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 6px;
+}
+
+.card-awk-offset-row {
+  display: grid;
+  grid-template-columns: 1.2fr 0.65fr 0.9fr 0.75fr;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.card-awk-field-label {
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-awk-chk-val {
+  font-size: 11px;
+  color: var(--text-sub);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-awk-input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-awk-eff-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-green);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-awk-custom-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.card-awk-custom-bar select {
+  flex: 1 1 180px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-dark);
+  color: var(--text-main);
+}
+
+.card-awk-custom-bar input {
+  width: 90px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-dark);
+  color: var(--text-main);
+}
+
+.card-custom-offset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.card-custom-offset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(52, 152, 219, 0.2);
+  border: 1px solid rgba(52, 152, 219, 0.45);
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.card-pill-del {
+  background: transparent;
+  border: none;
+  color: var(--accent-red);
+  font-weight: bold;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.card-awk-bond-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-awk-bonds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-bond-card {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+
+.card-bond-card.has-progress {
+  border-color: rgba(46, 204, 113, 0.45);
+}
+
+.card-bond-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+
+.card-bond-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-bond-pts {
+  font-size: 11px;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-bond-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.card-bond-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+
+.card-bond-bar-fill {
+  height: 100%;
+  background: var(--accent-green);
+  transition: width 0.15s;
+}
+
+.card-tier-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-tier-pill {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-sub);
+}
+
+.card-tier-pill.active {
+  background: rgba(46, 204, 113, 0.2);
+  color: #7dcea0;
+  border: 1px solid rgba(46, 204, 113, 0.4);
+  font-weight: 600;
+}
+
+.card-awk-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.card-awk-card-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.card-awk-card-item.checked {
+  border-color: rgba(46, 204, 113, 0.55);
+  background: rgba(46, 204, 113, 0.1);
+}
+
+.card-awk-card-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-awk-card-pts {
+  font-size: 11px;
+  color: var(--accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-awk-card-stat {
+  font-size: 10px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+/* 右側匯總欄 */
+.card-summary-block {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.card-summary-block:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+.card-summary-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-gold);
+  margin-bottom: 6px;
+}
+.card-summary-empty {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.card-suit-summary {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.card-suit-summary.active {
+  border-color: rgba(46, 204, 113, 0.55);
+}
+.card-suit-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.card-suit-summary-desc {
+  font-size: 11px;
+  color: var(--text-main);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.card-suit-summary-missing {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+.card-special-summary-item {
+  background: var(--bg-subcard);
+  border-left: 2px solid var(--accent-gold);
+  padding: 6px 8px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.card-special-summary-item strong {
+  display: block;
+  color: var(--accent-gold);
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  .card-awk-kpi-row {
+    grid-template-columns: 1fr;
+  }
+  .card-subtab-btn,
+  .btn-sm {
+    min-height: 40px;
+  }
+  .card-modal-filters .card-chip-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .card-modal-filters .card-filter-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+  }
+  .card-awk-offset-row {
+    grid-template-columns: 1fr 0.6fr 0.9fr 0.7fr;
+  }
+}
+
+
+/* 多洞部位容器（每件裝備/時裝內含 2~5 洞） */
+.card-pieces-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+}
+
+.card-piece-box {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.card-piece-box.card-piece-wide {
+  grid-column: 1 / -1;
+}
+
+.card-piece-box.card-piece-wide .card-holes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 7px;
+}
+
+.card-piece-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.card-holes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.card-hole-row {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.card-hole-row.empty {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-style: dashed;
+  padding: 5px 8px;
+}
+
+.card-hole-row.card-border-gold {
+  border-color: rgba(245, 176, 65, 0.55);
+}
+
+.card-hole-row.card-border-blue {
+  border-color: rgba(52, 152, 219, 0.55);
+}
+
+.card-hole-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.card-hole-idx {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  background: rgba(255, 255, 255, 0.07);
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.card-hole-pick-btn {
+  flex: 1;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px dashed rgba(52, 152, 219, 0.45);
+  background: rgba(52, 152, 219, 0.08);
+  color: #7cc4fa;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.card-hole-pick-btn:hover {
+  background: rgba(52, 152, 219, 0.2);
+  border-color: var(--accent-blue);
+}
+
+@media (max-width: 760px) {
+  .card-hole-pick-btn {
+    min-height: 38px;
+  }
+}
+
+
+/* 武器握持控制與雙手鎖定暗化樣式（對齊裝備鍛造庫） */
+.card-grip-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-grip-bar select {
+  padding: 5px 8px;
+  min-height: 34px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-size: 12px;
+}
+
+.card-weapon-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card-piece-box.is-active-weapon {
+  border-color: rgba(52, 152, 219, 0.72);
+  box-shadow: 0 0 0 1px rgba(52, 152, 219, 0.25);
+}
+
+.card-piece-box.is-locked {
+  opacity: 0.52;
+  background: rgba(15, 20, 28, 0.65);
+  border-style: dashed;
+  border-color: var(--border-color);
+}
+
+@media (max-width: 760px) {
+  .card-weapon-grid {
+    grid-template-columns: 1fr;
+  }
+  .card-grip-bar {
+    width: 100%;
+  }
+  .card-grip-bar select {
+    flex: 1;
+    min-height: 40px;
+  }
+}
