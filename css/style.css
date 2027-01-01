@@ -537,7 +537,6 @@ button.btn-success {
   -moz-appearance: textfield;
 }
 
-/* 置於配點表正上方的剩餘點數進度條 */
 .stat-points-banner {
   margin-bottom: 10px;
   border-color: rgba(245, 176, 65, 0.4);
@@ -550,7 +549,6 @@ button.btn-success {
   color: var(--accent-gold);
 }
 
-/* 左側基礎屬性 4 欄 (屬性 | 基底 | 面板數值 | 暫增) */
 .base-stat-table-header,
 .base-stat-row {
   display: grid;
@@ -606,7 +604,6 @@ button.btn-success {
   font-size: 12px;
 }
 
-/* 右側六維配點 7 欄均勻比例 */
 .stat-alloc-table-header,
 .stat-alloc-row {
   display: grid;
@@ -760,7 +757,6 @@ button.btn-success {
   background: rgba(255, 92, 92, 0.06);
 }
 
-/* 仿遊戲「當前 Job 加成」2 欄卡片 */
 .job-bonus-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -854,4 +850,216 @@ button.btn-success {
     grid-template-columns: 1fr 1fr;
     padding: 10px 6px;
   }
+}
+
+/* === 裝備鍛造庫 (Phase 2B - 3列版面修正版) === */
+#tabEquip select,
+#tabEquip input[type="number"] {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  outline: none;
+  min-width: 0;
+}
+#tabEquip select:focus,
+#tabEquip input[type="number"]:focus {
+  border-color: var(--accent-gold);
+}
+.equip-quick-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.equip-awaken-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px;
+}
+.awaken-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+}
+.equip-main-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 1320px) {
+  .equip-main-layout {
+    grid-template-columns: minmax(0, 1fr) 265px;
+  }
+}
+@media (max-width: 1120px) {
+  .equip-main-layout {
+    grid-template-columns: 1fr;
+  }
+}
+#equipSlotsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.equip-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.equip-group-title {
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--accent-gold);
+  border-left: 3px solid var(--accent-blue);
+  padding-left: 8px;
+  letter-spacing: 0.5px;
+}
+.equip-row-weapons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.equip-row-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 920px) {
+  .equip-row-weapons,
+  .equip-row-trio {
+    grid-template-columns: 1fr;
+  }
+}
+.equip-slot-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid #aaa;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.equip-slot-card.rarity-white {
+  border-left-color: #d8dee9;
+}
+.equip-slot-card.rarity-blue {
+  border-left-color: #4aa3ff;
+}
+.equip-slot-card.rarity-purple {
+  border-left-color: #b86bff;
+}
+.equip-slot-card.rarity-gold {
+  border-left-color: #f5b041;
+}
+.equip-slot-card.is-locked {
+  opacity: 0.55;
+  border-left-color: var(--accent-red);
+}
+.equip-slot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 6px;
+  gap: 6px;
+}
+.equip-slot-title {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent-gold);
+  white-space: nowrap;
+}
+.eq-item-select-row select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.eq-levels-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.eq-levels-row label {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: var(--text-sub);
+  gap: 3px;
+}
+.eq-levels-row input {
+  width: 100%;
+  text-align: center;
+}
+.eq-section-box {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  padding: 7px;
+}
+.eq-section-title {
+  font-size: 11px;
+  color: var(--accent-gold);
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+.eq-stat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eq-stat-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 24px;
+  gap: 4px;
+  align-items: center;
+}
+.eq-stat-pair select,
+.eq-stat-pair input {
+  width: 100%;
+  min-width: 0;
+}
+.eq-add-btn {
+  margin-top: 6px;
+  width: 100%;
+  font-size: 11px;
+  padding: 4px;
+}
+.eq-del-btn {
+  padding: 3px 0;
+  font-size: 11px;
+  color: var(--accent-red);
+}
+.eq-empty-hint,
+.eq-locked-msg {
+  font-size: 12px;
+  color: var(--text-sub);
+  opacity: 0.75;
+}
+.eq-set-item {
+  padding: 8px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+}
+.eq-set-item.is-active {
+  border-color: rgba(245, 176, 65, 0.7);
+  background: rgba(245, 176, 65, 0.08);
+}
+.eq-set-desc {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-sub);
+  line-height: 1.4;
 }

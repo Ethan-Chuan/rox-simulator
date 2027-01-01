@@ -1,5 +1,5 @@
 /**
- * 人物六維素質配點與能力換算引擎 (Phase 2A - 完整版)
+ * 人物六維素質配點與能力換算引擎 (Phase 2A + Phase 2B 裝備連動版)
  */
 
 let pendingStatAlloc = { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 };
@@ -63,7 +63,6 @@ function getEffectivePrimaryStat() {
   return getActiveJobInfo().primaryStat;
 }
 
-// 取得單項素質加點上限 (純粹依頂部「版本上限」，不看角色 BaseLv；自由模式無上限)
 function getSingleStatCap() {
   const st = playerProfile.stats;
   if (st.mode === "free") return Infinity;
@@ -102,11 +101,16 @@ function getStatPointsStatus() {
 
 function getEnchantBonusForStats() {
   const includeEnch = playerProfile.stats.includeEnchants !== false;
-  const t =
-    includeEnch && typeof latestEnchantTotals !== "undefined"
-      ? latestEnchantTotals
-      : {};
-  const getFinal = (key) => (t[key] ? t[key].final : 0);
+  const includeEquip = playerProfile.stats.includeEquips !== false;
+
+  if (includeEquip && typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
+    computeEquipTotalsSilent();
+  }
+
+  const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
+  const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
+
+  const getFinal = (key) => (t[key] ? t[key].final : 0) + (parseFloat(eq[key]) || 0);
 
   return {
     flat: {
@@ -159,6 +163,8 @@ function getEnchantBonusForStats() {
       max_hp_pct: getFinal("max_hp_pct"),
       max_sp: getFinal("max_sp"),
       max_sp_pct: getFinal("max_sp_pct"),
+      final_dmg_deepen: getFinal("final_dmg_deepen"),
+      final_dmg_red: getFinal("final_dmg_red"),
     },
   };
 }
@@ -183,10 +189,8 @@ function computeCapabilitySnapshot(statValues, includeExternal) {
   }
   const statMAtk = Math.floor(statValues.int * 4 * odin.int);
 
-  const statPDef =
-    Math.floor(statValues.str) + Math.floor(statValues.vit * 0.4);
-  const statMDef =
-    Math.floor(statValues.int) + Math.floor(statValues.vit * 0.4);
+  const statPDef = Math.floor(statValues.str) + Math.floor(statValues.vit * 0.4);
+  const statMDef = Math.floor(statValues.int) + Math.floor(statValues.vit * 0.4);
 
   const statAspdPts = Math.floor(statValues.agi * 2 * odin.agi);
   const statCritPts = Math.floor(statValues.luk * 2 * odin.luk);
@@ -200,104 +204,44 @@ function computeCapabilitySnapshot(statValues, includeExternal) {
   const offNum = (k) => parseFloat(off[k]) || 0;
 
   const totalPAtkRaw = statPAtk + ext * (ench.p_atk + adj.p_atk);
-  const totalPAtkFinal =
-    Math.floor(totalPAtkRaw * (1 + ext * (ench.p_atk_pct / 100))) +
-    offNum("pAtk");
+  const totalPAtkFinal = Math.floor(totalPAtkRaw * (1 + ext * (ench.p_atk_pct / 100))) + offNum("pAtk");
 
   const totalMAtkRaw = statMAtk + ext * (ench.m_atk + adj.m_atk);
-  const totalMAtkFinal =
-    Math.floor(totalMAtkRaw * (1 + ext * (ench.m_atk_pct / 100))) +
-    offNum("mAtk");
+  const totalMAtkFinal = Math.floor(totalMAtkRaw * (1 + ext * (ench.m_atk_pct / 100))) + offNum("mAtk");
 
-  const totalAspdPts =
-    Math.floor(
-      (statAspdPts + ext * (ench.aspd_pts + adj.aspd_pts)) *
-        (1 + ext * ((ench.aspd_pct + adj.aspd_pct) / 100)),
-    ) + offNum("aspdPts");
+  const totalAspdPts = Math.floor((statAspdPts + ext * (ench.aspd_pts + adj.aspd_pts)) * (1 + ext * ((ench.aspd_pct + adj.aspd_pct) / 100))) + offNum("aspdPts");
   const aspdPctFromPts = convertWhiteStat(totalAspdPts, 50, 1);
-  const totalAspdPct = Math.min(
-    1000,
-    aspdPctFromPts + ext * (ench.final_aspd + adj.final_aspd),
-  );
+  const totalAspdPct = Math.min(1000, aspdPctFromPts + ext * (ench.final_aspd + adj.final_aspd));
 
-  const totalCritPts =
-    Math.floor(
-      (statCritPts + ext * (ench.crit_pts + adj.crit_pts)) *
-        (1 + ext * ((ench.crit_pct + adj.crit_pct) / 100)),
-    ) + offNum("critPts");
-  const totalCritPct =
-    convertWhiteStat(totalCritPts, 25, 5) +
-    ext * (ench.final_crit + adj.final_crit);
+  const totalCritPts = Math.floor((statCritPts + ext * (ench.crit_pts + adj.crit_pts)) * (1 + ext * ((ench.crit_pct + adj.crit_pct) / 100))) + offNum("critPts");
+  const totalCritPct = convertWhiteStat(totalCritPts, 25, 5) + ext * (ench.final_crit + adj.final_crit);
 
-  const totalAntiCritPts =
-    Math.floor(
-      (statAntiCritPts + ext * (ench.anti_crit_pts + adj.anti_crit_pts)) *
-        (1 + ext * ((ench.anti_crit_pct + adj.anti_crit_pct) / 100)),
-    ) + offNum("antiCritPts");
-  const totalAntiCritPct =
-    convertWhiteStat(totalAntiCritPts, 25, 5) +
-    ext * (ench.final_anti_crit + adj.final_anti_crit);
+  const totalAntiCritPts = Math.floor((statAntiCritPts + ext * (ench.anti_crit_pts + adj.anti_crit_pts)) * (1 + ext * ((ench.anti_crit_pct + adj.anti_crit_pct) / 100))) + offNum("antiCritPts");
+  const totalAntiCritPct = convertWhiteStat(totalAntiCritPts, 25, 5) + ext * (ench.final_anti_crit + adj.final_anti_crit);
 
-  const totalHastePts =
-    Math.floor(
-      (statHastePts + ext * (ench.haste_pts + adj.haste_pts)) *
-        (1 + ext * ((ench.haste_pct + adj.haste_pct) / 100)),
-    ) + offNum("hastePts");
+  const totalHastePts = Math.floor((statHastePts + ext * (ench.haste_pts + adj.haste_pts)) * (1 + ext * ((ench.haste_pct + adj.haste_pct) / 100))) + offNum("hastePts");
   const hasteCdSec = convertWhiteStat(totalHastePts, 50, 25);
   const hasteCtSec = hasteCdSec / 4;
   const finalHastePct = ext * (ench.final_haste + adj.final_haste);
 
-  const totalHitPts =
-    Math.floor(
-      (statHitPts + ext * (ench.hit_pts + adj.hit_pts)) *
-        (1 + ext * ((ench.hit_pct + adj.hit_pct) / 100)),
-    ) + offNum("hitPts");
-  const totalHitPct =
-    convertWhiteStat(totalHitPts, 25, 5) +
-    ext * (ench.final_hit + adj.final_hit);
+  const totalHitPts = Math.floor((statHitPts + ext * (ench.hit_pts + adj.hit_pts)) * (1 + ext * ((ench.hit_pct + adj.hit_pct) / 100))) + offNum("hitPts");
+  const totalHitPct = convertWhiteStat(totalHitPts, 25, 5) + ext * (ench.final_hit + adj.final_hit);
 
-  const totalFleePts =
-    Math.floor(
-      (statFleePts + ext * (ench.flee_pts + adj.flee_pts)) *
-        (1 + ext * ((ench.flee_pct + adj.flee_pct) / 100)),
-    ) + offNum("fleePts");
-  const totalFleePct =
-    convertWhiteStat(totalFleePts, 25, 5) +
-    ext * (ench.final_flee + adj.final_flee);
+  const totalFleePts = Math.floor((statFleePts + ext * (ench.flee_pts + adj.flee_pts)) * (1 + ext * ((ench.flee_pct + adj.flee_pct) / 100))) + offNum("fleePts");
+  const totalFleePct = convertWhiteStat(totalFleePts, 25, 5) + ext * (ench.final_flee + adj.final_flee);
 
-  const totalPDefPts =
-    Math.floor(
-      (statPDef + ext * (ench.p_def + adj.p_def)) *
-        (1 + ext * (ench.p_def_pct / 100)),
-    ) + offNum("pDefPts");
-  const totalPDefPct =
-    convertWhiteStat(totalPDefPts, 25, 5) + ext * ench.final_p_def;
+  const totalPDefPts = Math.floor((statPDef + ext * (ench.p_def + adj.p_def)) * (1 + ext * (ench.p_def_pct / 100))) + offNum("pDefPts");
+  const totalPDefPct = convertWhiteStat(totalPDefPts, 25, 5) + ext * ench.final_p_def;
 
-  const totalMDefPts =
-    Math.floor(
-      (statMDef + ext * (ench.m_def + adj.m_def)) *
-        (1 + ext * (ench.m_def_pct / 100)),
-    ) + offNum("mDefPts");
-  const totalMDefPct =
-    convertWhiteStat(totalMDefPts, 25, 5) + ext * ench.final_m_def;
+  const totalMDefPts = Math.floor((statMDef + ext * (ench.m_def + adj.m_def)) * (1 + ext * (ench.m_def_pct / 100))) + offNum("mDefPts");
+  const totalMDefPct = convertWhiteStat(totalMDefPts, 25, 5) + ext * ench.final_m_def;
 
-  const critDmgRed =
-    calcVitCritDmgRed(statValues.vit) + ext * ench.crit_dmg_reduce;
+  const critDmgRed = calcVitCritDmgRed(statValues.vit) + ext * ench.crit_dmg_reduce;
 
-  const vitHpGain = Math.floor(
-    baseLv * jobInfo.hpPerLvVit * statValues.vit * odin.vit,
-  );
-  const intSpGain = Math.floor(
-    baseLv * jobInfo.spPerLvInt * statValues.int * odin.int,
-  );
-  const totalHpGain =
-    Math.floor(
-      (vitHpGain + ext * ench.max_hp) * (1 + ext * (ench.max_hp_pct / 100)),
-    ) + offNum("hpGain");
-  const totalSpGain =
-    Math.floor(
-      (intSpGain + ext * ench.max_sp) * (1 + ext * (ench.max_sp_pct / 100)),
-    ) + offNum("spGain");
+  const vitHpGain = Math.floor(baseLv * jobInfo.hpPerLvVit * statValues.vit * odin.vit);
+  const intSpGain = Math.floor(baseLv * jobInfo.spPerLvInt * statValues.int * odin.int);
+  const totalHpGain = Math.floor((vitHpGain + ext * ench.max_hp) * (1 + ext * (ench.max_hp_pct / 100))) + offNum("hpGain");
+  const totalSpGain = Math.floor((intSpGain + ext * ench.max_sp) * (1 + ext * (ench.max_sp_pct / 100))) + offNum("spGain");
 
   return {
     pAtk: totalPAtkFinal,
@@ -323,13 +267,9 @@ function computeCapabilitySnapshot(statValues, includeExternal) {
     critDmgRed,
     hpGain: totalHpGain,
     spGain: totalSpGain,
-    hasHighTierWarning:
-      totalCritPts > 35000 ||
-      totalAntiCritPts > 35000 ||
-      totalHitPts > 35000 ||
-      totalFleePts > 35000 ||
-      totalPDefPts > 35000 ||
-      totalMDefPts > 35000,
+    hasHighTierWarning: totalCritPts > 35000 || totalAntiCritPts > 35000 || totalHitPts > 35000 || totalFleePts > 35000 || totalPDefPts > 35000 || totalMDefPts > 35000,
+    finalDmgDeepen: ext * ench.final_dmg_deepen,
+    finalDmgRed: ext * ench.final_dmg_red,
   };
 }
 
@@ -341,10 +281,12 @@ function renderStatsUI() {
   const extraEl = document.getElementById("statExtraPtsInput");
   const overrideEl = document.getElementById("atkStatOverrideSelect");
   const incEl = document.getElementById("statIncludeEnchantsCheck");
+  const incEqEl = document.getElementById("statIncludeEquipsCheck");
   if (modeEl) modeEl.value = st.mode;
   if (extraEl) extraEl.value = st.extraStatPts;
   if (overrideEl) overrideEl.value = st.atkStatOverride;
   if (incEl) incEl.checked = st.includeEnchants !== false;
+  if (incEqEl) incEqEl.checked = st.includeEquips !== false;
 
   renderStatAllocRows();
   renderJobBonusCard();
@@ -366,8 +308,7 @@ function renderStatAllocRows() {
   const jobInfo = getActiveJobInfo();
   const hintEl = document.getElementById("statsJobHintTag");
   if (hintEl) {
-    const statLabel =
-      STAT_META.find((m) => m.key === primaryStat)?.short || "STR";
+    const statLabel = STAT_META.find((m) => m.key === primaryStat)?.short || "STR";
     hintEl.innerText = `${jobInfo.name} ➔ 主攻屬性: ${statLabel}`;
   }
 
@@ -389,26 +330,16 @@ function renderStatAllocRows() {
     const jobVal = parseFloat(st.jobBonus[m.key]) || 0;
     const otherVal = parseFloat(st.otherBonus[m.key]) || 0;
     const enchFlat = enchBonus.flat[m.key] || 0;
-    const totalPct =
-      (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
+    const totalPct = (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
 
-    const confirmedAll = Math.floor(
-      (allocVal + jobVal + otherVal + enchFlat) * (1 + totalPct / 100),
-    );
-    const previewAll = Math.floor(
-      (previewVal + jobVal + otherVal + enchFlat) * (1 + totalPct / 100),
-    );
+    const confirmedAll = Math.floor((allocVal + jobVal + otherVal + enchFlat) * (1 + totalPct / 100));
+    const previewAll = Math.floor((previewVal + jobVal + otherVal + enchFlat) * (1 + totalPct / 100));
     const allDelta = previewAll - confirmedAll;
 
     const isPrimary = m.key === primaryStat;
     const isRebellionLuk = jobInfo.id === "rebellion_4th" && m.key === "luk";
 
-    const pendClass =
-      pendVal > 0
-        ? "pending-pos"
-        : pendVal < 0
-          ? "pending-neg"
-          : "pending-zero";
+    const pendClass = pendVal > 0 ? "pending-pos" : pendVal < 0 ? "pending-neg" : "pending-zero";
     const pendText = pendVal > 0 ? `+${pendVal}` : `${pendVal}`;
     const costLabel = atCap ? "MAX" : `${nextCost}`;
 
@@ -464,17 +395,16 @@ function renderStatAllocRows() {
   const barEl = document.getElementById("statConfirmBar");
 
   if (btnCancel) btnCancel.disabled = !hasPend;
-  if (btnConfirm)
-    btnConfirm.disabled =
-      !hasPend || (isLevelMode && (ptsStatus.remaining < 0 || isOverCap));
+  if (btnConfirm) {
+    btnConfirm.disabled = !hasPend || (isLevelMode && (ptsStatus.remaining < 0 || isOverCap));
+  }
   if (barEl) barEl.classList.toggle("has-pending", hasPend);
   if (noticeEl) {
     if (hasPend) {
       const diffPts = ptsStatus.spent - ptsStatus.confirmedSpent;
       noticeEl.innerHTML = `<span style="color:#ff5c5c; font-weight:bold;">⚡ 試點預覽中</span>（將${diffPts >= 0 ? "消耗" : "退還"} ${Math.abs(diffPts)} 素質點，確定後生效）`;
     } else {
-      noticeEl.innerText =
-        "尚未有暫時試點變更（點擊「+1 / +10」可先紅色預覽變化）";
+      noticeEl.innerText = "尚未有暫時試點變更（點擊「+1 / +10」可先紅色預覽變化）";
     }
   }
 }
@@ -493,8 +423,7 @@ function renderJobBonusCard() {
       const jobVal = parseFloat(st.jobBonus[key]) || 0;
       const otherVal = parseFloat(st.otherBonus[key]) || 0;
       const enchFlat = enchBonus.flat[key] || 0;
-      const totalPct =
-        (enchBonus.pct[key] || 0) + (parseFloat(st.otherPctBonus[key]) || 0);
+      const totalPct = (enchBonus.pct[key] || 0) + (parseFloat(st.otherPctBonus[key]) || 0);
 
       return `
         <div class="job-bonus-row">
@@ -515,7 +444,7 @@ function renderJobBonusCard() {
               />
             </label>
             <span class="job-bonus-ench">
-              附魔 +${Math.round(enchFlat * 10) / 10}${totalPct > 0 ? ` (+${totalPct.toFixed(1)}%)` : ""}
+              附魔/裝備 +${Math.round(enchFlat * 10) / 10}${totalPct > 0 ? ` (+${totalPct.toFixed(1)}%)` : ""}
             </span>
           </div>
         </div>
@@ -530,14 +459,14 @@ function renderStatsAdjustGrid() {
 
   const st = playerProfile.stats;
   const fields = [
-    { group: "otherPctBonus", key: "str", label: "額外力量 % (精煉/神格)" },
-    { group: "otherPctBonus", key: "agi", label: "額外敏捷 % (精煉/神格)" },
-    { group: "otherPctBonus", key: "vit", label: "額外體質 % (精煉/神格)" },
-    { group: "otherPctBonus", key: "int", label: "額外智力 % (精煉/神格)" },
-    { group: "otherPctBonus", key: "dex", label: "額外靈巧 % (精煉/神格)" },
-    { group: "otherPctBonus", key: "luk", label: "額外幸運 % (精煉/神格)" },
-    { group: "flatAdjust", key: "p_atk", label: "額外固定物攻 (武器/精煉)" },
-    { group: "flatAdjust", key: "m_atk", label: "額外固定魔攻 (武器/精煉)" },
+    { group: "otherPctBonus", key: "str", label: "額外力量 % (神格/其他)" },
+    { group: "otherPctBonus", key: "agi", label: "額外敏捷 % (神格/其他)" },
+    { group: "otherPctBonus", key: "vit", label: "額外體質 % (神格/其他)" },
+    { group: "otherPctBonus", key: "int", label: "額外智力 % (神格/其他)" },
+    { group: "otherPctBonus", key: "dex", label: "額外靈巧 % (神格/其他)" },
+    { group: "otherPctBonus", key: "luk", label: "額外幸運 % (神格/其他)" },
+    { group: "flatAdjust", key: "p_atk", label: "額外固定物攻 (神格/被動)" },
+    { group: "flatAdjust", key: "m_atk", label: "額外固定魔攻 (神格/被動)" },
     { group: "flatAdjust", key: "aspd_pts", label: "額外攻速點數" },
     { group: "flatAdjust", key: "final_aspd", label: "額外最終攻速 %" },
     { group: "flatAdjust", key: "crit_pts", label: "額外暴擊點數" },
@@ -577,11 +506,12 @@ function toggleStatsExtraBox() {
 function onStatSettingChange() {
   const st = playerProfile.stats;
   st.mode = document.getElementById("statModeSelect").value;
-  st.extraStatPts =
-    parseInt(document.getElementById("statExtraPtsInput").value) || 0;
+  st.extraStatPts = parseInt(document.getElementById("statExtraPtsInput").value) || 0;
   st.atkStatOverride = document.getElementById("atkStatOverrideSelect").value;
   const incEl = document.getElementById("statIncludeEnchantsCheck");
   if (incEl) st.includeEnchants = incEl.checked;
+  const incEqEl = document.getElementById("statIncludeEquipsCheck");
+  if (incEqEl) st.includeEquips = incEqEl.checked;
   saveProfile();
   renderStatAllocRows();
   renderJobBonusCard();
@@ -606,10 +536,7 @@ function changeStatAlloc(statKey, delta) {
     for (let i = 0; i < delta; i++) {
       const curPreview = baseVal + pend;
       const cost = getStatUpgradeCost(curPreview);
-      if (
-        st.mode === "level" &&
-        (curPreview >= singleCap || getStatPointsStatus().remaining < cost)
-      ) {
+      if (st.mode === "level" && (curPreview >= singleCap || getStatPointsStatus().remaining < cost)) {
         break;
       }
       pend += 1;
@@ -628,16 +555,7 @@ function confirmPendingStats() {
   const st = playerProfile.stats;
   const ptsStatus = getStatPointsStatus();
   const singleCap = getSingleStatCap();
-  const isOverCap =
-    st.mode === "level" &&
-    STAT_META.some(
-      (m) =>
-        Math.max(
-          1,
-          (parseInt(st.alloc[m.key]) || 1) +
-            (parseInt(pendingStatAlloc[m.key]) || 0),
-        ) > singleCap,
-    );
+  const isOverCap = st.mode === "level" && STAT_META.some((m) => Math.max(1, (parseInt(st.alloc[m.key]) || 1) + (parseInt(pendingStatAlloc[m.key]) || 0)) > singleCap);
 
   if (st.mode === "level" && (ptsStatus.remaining < 0 || isOverCap)) {
     alert("剩餘點數不足或超過版本單項上限，無法套用！");
@@ -704,10 +622,14 @@ function resetStatAlloc() {
 }
 
 function updateStatsCalculations() {
+  if (typeof playerProfile === "undefined" || !playerProfile.stats) return;
   const st = playerProfile.stats;
   const ptsStatus = getStatPointsStatus();
   const enchBonus = getEnchantBonusForStats();
   const jobInfo = getActiveJobInfo();
+
+  renderStatAllocRows();
+  renderJobBonusCard();
 
   const badgeEl = document.getElementById("statPointsBadge");
   const summaryEl = document.getElementById("statPointsSummaryText");
@@ -719,9 +641,7 @@ function updateStatsCalculations() {
       const isOver = ptsStatus.remaining < 0;
       badgeEl.className = isOver ? "badge badge-manual" : "badge badge-auto";
       badgeEl.innerText = isOver ? "點數超額" : `Lv.${ptsStatus.baseLv} 制限`;
-      summaryEl.style.color = isOver
-        ? "var(--accent-red)"
-        : "var(--accent-gold)";
+      summaryEl.style.color = isOver ? "var(--accent-red)" : "var(--accent-gold)";
       summaryEl.innerText = `剩餘點數: ${ptsStatus.remaining.toLocaleString()}`;
       detailEl.innerText = `版本單項上限: ${singleCap} ｜ 等級總點數: ${ptsStatus.levelPts.toLocaleString()} ｜ 已使用: ${ptsStatus.spent.toLocaleString()} / ${ptsStatus.totalAvailable.toLocaleString()}`;
     } else {
@@ -740,37 +660,21 @@ function updateStatsCalculations() {
     const pend = parseInt(pendingStatAlloc[m.key]) || 0;
     const previewAlloc = Math.max(1, baseAlloc + pend);
 
-    const extFlat =
-      (parseFloat(st.jobBonus[m.key]) || 0) +
-      (parseFloat(st.otherBonus[m.key]) || 0) +
-      (enchBonus.flat[m.key] || 0);
-    const pctSum =
-      (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
+    const extFlat = (parseFloat(st.jobBonus[m.key]) || 0) + (parseFloat(st.otherBonus[m.key]) || 0) + (enchBonus.flat[m.key] || 0);
+    const pctSum = (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
 
-    confirmedStats[m.key] = Math.floor(
-      (baseAlloc + extFlat) * (1 + pctSum / 100),
-    );
-    previewStats[m.key] = Math.floor(
-      (previewAlloc + extFlat) * (1 + pctSum / 100),
-    );
+    confirmedStats[m.key] = Math.floor((baseAlloc + extFlat) * (1 + pctSum / 100));
+    previewStats[m.key] = Math.floor((previewAlloc + extFlat) * (1 + pctSum / 100));
   });
 
   const confirmedSnap = computeCapabilitySnapshot(confirmedStats, true);
   const previewSnap = computeCapabilitySnapshot(previewStats, true);
 
-  renderStatsSummaryPanels(
-    confirmedSnap,
-    previewSnap,
-    jobInfo,
-    confirmedStats,
-    previewStats,
-  );
+  renderStatsSummaryPanels(confirmedSnap, previewSnap, jobInfo, confirmedStats, previewStats);
 }
 
 function onBaseOffsetInput(snapKey, newOffsetVal) {
-  playerProfile.stats.baseOffsets[snapKey] = Math.round(
-    parseFloat(newOffsetVal) || 0,
-  );
+  playerProfile.stats.baseOffsets[snapKey] = Math.round(parseFloat(newOffsetVal) || 0);
   saveProfile();
   updateStatsCalculations();
 }
@@ -781,12 +685,8 @@ function onCalibrateInput(snapKey, targetGameVal) {
   const baseStats = {};
   STAT_META.forEach((m) => {
     const baseAlloc = parseInt(st.alloc[m.key]) || 1;
-    const extFlat =
-      (parseFloat(st.jobBonus[m.key]) || 0) +
-      (parseFloat(st.otherBonus[m.key]) || 0) +
-      (enchBonus.flat[m.key] || 0);
-    const pctSum =
-      (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
+    const extFlat = (parseFloat(st.jobBonus[m.key]) || 0) + (parseFloat(st.otherBonus[m.key]) || 0) + (enchBonus.flat[m.key] || 0);
+    const pctSum = (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
     baseStats[m.key] = Math.floor((baseAlloc + extFlat) * (1 + pctSum / 100));
   });
 
@@ -795,9 +695,7 @@ function onCalibrateInput(snapKey, targetGameVal) {
   const rawSnap = computeCapabilitySnapshot(baseStats, true);
   const rawVal = rawSnap[snapKey] || 0;
   const parsed = parseFloat(targetGameVal);
-  st.baseOffsets[snapKey] = isNaN(parsed)
-    ? prevOff
-    : Math.round(parsed - rawVal);
+  st.baseOffsets[snapKey] = isNaN(parsed) ? prevOff : Math.round(parsed - rawVal);
 
   saveProfile();
   updateStatsCalculations();
@@ -813,13 +711,7 @@ function resetBaseOffsets() {
   showToast("🔄 已歸零所有基底值！");
 }
 
-function renderStatsSummaryPanels(
-  base,
-  preview,
-  jobInfo,
-  baseStats,
-  previewStats,
-) {
+function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStats) {
   const baseBox = document.getElementById("statsBaseSummaryContent");
   const detailBox = document.getElementById("statsDetailSummaryContent");
   if (!baseBox || !detailBox) return;
@@ -857,10 +749,7 @@ function renderStatsSummaryPanels(
     .map((r) => {
       const offVal = Math.round(parseFloat(off[r.key]) || 0);
       const diff = preview[r.key] - base[r.key];
-      const deltaHtml =
-        hasPend && diff !== 0
-          ? `<span class="stat-pending-delta">${diff > 0 ? "+" : ""}${diff.toLocaleString()}</span>`
-          : `<span style="color:var(--text-sub); opacity:0.35;">-</span>`;
+      const deltaHtml = hasPend && diff !== 0 ? `<span class="stat-pending-delta">${diff > 0 ? "+" : ""}${diff.toLocaleString()}</span>` : `<span style="color:var(--text-sub); opacity:0.35;">-</span>`;
 
       return `
         <div class="base-stat-row">
@@ -887,9 +776,7 @@ function renderStatsSummaryPanels(
 
   const critDiff = preview.critDmgRed - base.critDmgRed;
   const critDeltaHtml =
-    hasPend && Math.abs(critDiff) >= 0.005
-      ? `<span class="stat-pending-delta">${critDiff > 0 ? "+" : ""}${critDiff.toFixed(2)}%</span>`
-      : `<span style="color:var(--text-sub); opacity:0.35;">-</span>`;
+    hasPend && Math.abs(critDiff) >= 0.005 ? `<span class="stat-pending-delta">${critDiff > 0 ? "+" : ""}${critDiff.toFixed(2)}%</span>` : `<span style="color:var(--text-sub); opacity:0.35;">-</span>`;
 
   baseHtml += `
     <div class="base-stat-row">
@@ -916,7 +803,7 @@ function renderStatsSummaryPanels(
 
   detailBox.innerHTML = `
     <div class="stat-section">
-      <div class="stat-section-title">邊際遞減換算 % (含附魔最終%)</div>
+      <div class="stat-section-title">邊際遞減換算 % (含附魔與裝備最終%)</div>
       <div class="stat-row">
         <span class="stat-label">最終攻速 %:</span>
         <span class="stat-value green">${fmtFloatDelta(base.aspdPct, preview.aspdPct, "%")}</span>
@@ -964,6 +851,18 @@ function renderStatsSummaryPanels(
       <div class="stat-row">
         <span class="stat-label">SP 恢復 (1% MaxSP):</span>
         <span class="stat-value">${fmtIntDelta(baseSpRegen, prevSpRegen)}</span>
+      </div>
+    </div>
+
+    <div class="stat-section">
+      <div class="stat-section-title">武器覺醒獨立乘區 (最終傷加深/減免)</div>
+      <div class="stat-row">
+        <span class="stat-label">最終傷害加深 %:</span>
+        <span class="stat-value highlight">+${base.finalDmgDeepen.toFixed(1)}%</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">最終傷害減免 %:</span>
+        <span class="stat-value highlight">+${base.finalDmgRed.toFixed(1)}%</span>
       </div>
     </div>
   `;

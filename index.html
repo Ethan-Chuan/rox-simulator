@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=8" />
+    <link rel="stylesheet" href="css/style.css?v=10" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -86,7 +86,7 @@
 
     <!-- 主內容容器 -->
     <div class="app-container">
-      <!-- 分頁 1: 角色附魔配置 (全寬控制列 + 下方左右切齊工作區) -->
+      <!-- 分頁 1: 角色附魔配置 -->
       <div id="tabEnchants" class="tab-pane active">
         <div class="control-bar">
           <div class="control-bar-top">
@@ -275,9 +275,8 @@
         </div>
       </div>
 
-      <!-- 分頁 3: 人物基礎素質 (Phase 2A - 精簡控制列 + 剩餘點數置中配點區) -->
+      <!-- 分頁 3: 人物基礎素質 (Phase 2A) -->
       <div id="tabStats" class="tab-pane">
-        <!-- 頂部控制列 (精簡單行) -->
         <div class="control-bar" style="padding: 10px 16px">
           <div class="control-bar-top">
             <div class="control-group">
@@ -333,6 +332,24 @@
                 />
                 計入附魔頁加成
               </label>
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  margin-left: 8px;
+                  font-size: 12px;
+                  cursor: pointer;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="statIncludeEquipsCheck"
+                  checked
+                  onchange="onStatSettingChange()"
+                />
+                計入裝備鍛造
+              </label>
               <button
                 onclick="resetStatAlloc()"
                 style="color: var(--accent-red); margin-left: 6px"
@@ -343,9 +360,7 @@
           </div>
         </div>
 
-        <!-- 下方左右並排 -->
         <div class="stats-layout">
-          <!-- 左側：基礎屬性(含基底與反推) + 詳細屬性 -->
           <div class="stats-sidebar-col">
             <aside class="sidebar-panel">
               <div class="panel-header">
@@ -391,7 +406,6 @@
             </aside>
           </div>
 
-          <!-- 右側：6 維配點模擬 (剩餘點數移到此處!) & Job 加成 & 外部微調 -->
           <div class="stats-main-content">
             <div class="equip-card" style="margin-bottom: 14px">
               <div class="equip-header">
@@ -401,7 +415,6 @@
                 >
               </div>
 
-              <!-- 剩餘點數醒目進度條（直接放在配點按鈕正上方） -->
               <div class="awakening-status-box stat-points-banner">
                 <div>
                   <span class="badge badge-auto" id="statPointsBadge"
@@ -455,20 +468,18 @@
               </div>
             </div>
 
-            <!-- 仿遊戲：當前 Job 加成 & 其他屬性來源 -->
             <div class="equip-card" style="margin-bottom: 14px">
               <div class="equip-header">
                 <span class="equip-title"
                   >🪽 當前 Job 加成 &amp; 其他屬性來源</span
                 >
                 <span class="equip-sum-level" style="color: var(--text-sub)"
-                  >全部 = 素質加點 + Job + 其他 + 附魔(含%)</span
+                  >全部 = 素質加點 + Job + 其他 + 附魔/裝備(含%)</span
                 >
               </div>
               <div class="job-bonus-grid" id="statJobBonusGrid"></div>
             </div>
 
-            <!-- 可折疊：外部百分比 / 能力微調區 -->
             <div class="equip-card">
               <div
                 class="equip-header"
@@ -476,7 +487,7 @@
                 onclick="toggleStatsExtraBox()"
               >
                 <span class="equip-title"
-                  >🧩 外部能力補正區 (稱號 / 精煉 / 卡片 /
+                  >🧩 外部能力補正區 (稱號 / 神格 / 卡片 /
                   技能被動暫代，點擊展開/收合)</span
                 >
                 <span class="equip-sum-level" id="statsExtraToggleTag"
@@ -494,9 +505,9 @@
                     margin-bottom: 10px;
                   "
                 >
-                  💡 在 Phase 2B 裝備鍛造與 Phase 3
-                  卡片上線前，可先在此填入來自精煉、神格、卡片或被動技能的額外 %
-                  或固定點數，方便與遊戲內詳細屬性面板 100% 對齊。
+                  💡 在 Phase 3
+                  卡片與精靈上線前，可先在此填入來自神格、公會祈禱、卡片或被動技能的額外
+                  % 或固定點數，方便與遊戲內詳細屬性面板 100% 對齊。
                 </p>
                 <div class="stats-adjust-grid" id="statsAdjustGrid"></div>
               </div>
@@ -505,10 +516,148 @@
         </div>
       </div>
 
-      <!-- 其餘尚未實作的頁面 -->
+      <!-- 分頁 4: 裝備鍛造庫 (Phase 2B) -->
       <div id="tabEquip" class="tab-pane">
-        <div class="placeholder-card"><h3>⚔️ 裝備鍛造庫 (Phase 2)</h3></div>
+        <div class="control-bar">
+          <div class="control-bar-top">
+            <div class="control-group">
+              <strong>⚔️ 武器握持模式：</strong>
+              <select
+                id="equipHandModeSelect"
+                onchange="setEquipHandMode(this.value)"
+              >
+                <option value="2H">雙手武器（副手鎖定 / 主手計2件）</option>
+                <option value="1H_SHIELD">單手武器 + 副手盾牌</option>
+                <option value="DUAL_DAGGER">雙持武器</option>
+              </select>
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 4px;
+                  margin-left: 8px;
+                  font-size: 12px;
+                  cursor: pointer;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="equipJobFilterCheck"
+                  checked
+                  onchange="onEquipJobFilterChange()"
+                />
+                依職業規範過濾武器
+              </label>
+
+              <strong style="margin-left: 8px">🌟 武器覺醒：</strong>
+              <select
+                id="weaponAwakenTierSelect"
+                onchange="onEquipAwakenSettingChange()"
+              >
+                <option value="0">未覺醒</option>
+                <option value="1">階段 I (+12% 最終傷加深/減免)</option>
+                <option value="2">階段 II (+25%)</option>
+                <option value="3">階段 III (+45%)</option>
+                <option value="4">階段 IV (+65%)</option>
+                <option value="5">階段 V (+85%)</option>
+                <option value="6">階段 VI (+110%)</option>
+                <option value="7">階段 VII (+135%)</option>
+                <option value="8">階段 VIII (+170%)</option>
+                <option value="9">階段 IX (+210%)</option>
+                <option value="10">階段 X (+250%)</option>
+              </select>
+            </div>
+
+            <div class="equip-quick-actions">
+              <button type="button" onclick="applyQuickArmorSet(40)">
+                一鍵40白防具
+              </button>
+              <button type="button" onclick="applyQuickArmorSet(110)">
+                一鍵110白防具
+              </button>
+              <button
+                type="button"
+                style="color: var(--accent-red)"
+                onclick="resetAllEquip()"
+              >
+                🔄 重置裝備
+              </button>
+            </div>
+          </div>
+
+          <div class="equip-awaken-grid">
+            <div class="awaken-box">
+              <span id="upgAwakenBadge" class="badge badge-auto">自動判定</span>
+              <strong id="upgAwakenText">強化覺醒：未覺醒 (+0%)</strong>
+              <select
+                id="upgAwakenModeSelect"
+                onchange="onEquipAwakenSettingChange()"
+              >
+                <option value="auto">自動判定</option>
+                <option value="manual">手動覆蓋</option>
+              </select>
+              <select
+                id="upgAwakenManualSelect"
+                onchange="onEquipAwakenSettingChange()"
+                style="display: none"
+              >
+                <option value="0">未覺醒 (+0%)</option>
+                <option value="1">階段 I (+10%)</option>
+                <option value="2">階段 II (+20%)</option>
+                <option value="3">階段 III (+30%)</option>
+                <option value="4">階段 IV (+40%)</option>
+                <option value="5">階段 V (+50%)</option>
+                <option value="6">階段 VI (+60%)</option>
+                <option value="7">階段 VII (+70%)</option>
+                <option value="8">階段 VIII (+80%)</option>
+                <option value="9">階段 IX (+90%)</option>
+                <option value="10">階段 X (+100%)</option>
+              </select>
+            </div>
+
+            <div class="awaken-box">
+              <span id="refAwakenBadge" class="badge badge-auto">自動判定</span>
+              <strong id="refAwakenText">精煉覺醒：未覺醒 (+0%)</strong>
+              <select
+                id="refAwakenModeSelect"
+                onchange="onEquipAwakenSettingChange()"
+              >
+                <option value="auto">自動判定</option>
+                <option value="manual">手動覆蓋</option>
+              </select>
+              <select
+                id="refAwakenManualSelect"
+                onchange="onEquipAwakenSettingChange()"
+                style="display: none"
+              >
+                <option value="0">未覺醒 (+0%)</option>
+                <option value="1">階段 I (+10%)</option>
+                <option value="2">階段 II (+20%)</option>
+                <option value="3">階段 III (+30%)</option>
+                <option value="4">階段 IV (+40%)</option>
+                <option value="5">階段 V (+50%)</option>
+                <option value="6">階段 VI (+60%)</option>
+                <option value="7">階段 VII (+70%)</option>
+                <option value="8">階段 VIII (+80%)</option>
+                <option value="9">階段 IX (+90%)</option>
+                <option value="10">階段 X (+100%)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="equip-main-layout">
+          <div id="equipSlotsContainer" class="equip-slots-grid"></div>
+          <aside class="sidebar-panel">
+            <div class="panel-header">
+              <span>⚔️ 裝備鍛造匯總</span>
+            </div>
+            <div id="equipSummaryContent"></div>
+          </aside>
+        </div>
       </div>
+
+      <!-- 其餘尚未實作的頁面 -->
       <div id="tabCards" class="tab-pane">
         <div class="placeholder-card"><h3>🃏 卡片套卡 (Phase 3)</h3></div>
       </div>
@@ -517,11 +666,18 @@
       </div>
     </div>
 
-    <script src="js/database.js?v=8"></script>
-    <script src="js/storage.js?v=8"></script>
-    <script src="js/enchant.js?v=8"></script>
-    <script src="js/stats.js?v=8"></script>
-    <script src="js/main.js?v=8"></script>
+    <script src="js/database.js?v=11"></script>
+    <script src="js/storage.js?v=10"></script>
+    <script src="js/enchant.js?v=10"></script>
+    <script src="js/data/equip_suits.js?v=1"></script>
+    <script src="js/data/equip_white.js?v=1"></script>
+    <script src="js/data/equip_blue.js?v=1"></script>
+    <script src="js/data/equip_purple.js?v=1"></script>
+    <script src="js/data/equip_gold.js?v=1"></script>
+    <script src="js/equip_db.js?v=13"></script>
+    <script src="js/equip.js?v=12"></script>
+    <script src="js/stats.js?v=10"></script>
+    <script src="js/main.js?v=10"></script>
     <script>
       (function () {
         let lastHeight = 0;

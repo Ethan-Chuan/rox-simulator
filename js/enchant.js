@@ -18,50 +18,56 @@ function initDefaultEnchants() {
 function getSlotConfig(slotId) {
   const mode = playerProfile.weaponGrip;
   if (slotId === "weapon_main") {
-    if (mode === "2H")
+    if (mode === "2H") {
       return {
         enabled: true,
         ratio: 1.0,
         title: "主手 (雙手武器)",
         tag: "雙手 100% 基準",
       };
-    if (mode === "1H_SHIELD")
+    }
+    if (mode === "1H_SHIELD") {
       return {
         enabled: true,
         ratio: 2 / 3,
         title: "主手 (單手武器)",
         tag: "單手 66.7% (2/3)",
       };
-    if (mode === "DUAL_DAGGER")
+    }
+    if (mode === "DUAL_DAGGER") {
       return {
         enabled: true,
         ratio: 0.5,
         title: "主手 (短劍)",
         tag: "短劍 50% (1/2)",
       };
+    }
   }
   if (slotId === "weapon_sub") {
-    if (mode === "2H")
+    if (mode === "2H") {
       return {
         enabled: false,
         ratio: 0,
         title: "副手 (已鎖定)",
         tag: "雙手武器無法持盾",
       };
-    if (mode === "1H_SHIELD")
+    }
+    if (mode === "1H_SHIELD") {
       return {
         enabled: true,
         ratio: 1 / 3,
         title: "副手 (盾牌/副手)",
         tag: "盾牌 33.3% (1/3)",
       };
-    if (mode === "DUAL_DAGGER")
+    }
+    if (mode === "DUAL_DAGGER") {
       return {
         enabled: true,
         ratio: 0.5,
         title: "副手 (短劍)",
         tag: "短劍 50% (1/2)",
       };
+    }
   }
   return {
     enabled: true,
@@ -107,13 +113,9 @@ function evaluateAwakening() {
   if (activeTier && activeTier.tier === 10) {
     progressInfo = "🎉 已達成大圓滿！全 8 件附魔等級均達 +45";
   } else {
-    const nextTier = activeTier
-      ? AWAKEN_TIERS.find((t) => t.tier === activeTier.tier + 1)
-      : AWAKEN_TIERS[AWAKEN_TIERS.length - 1];
+    const nextTier = activeTier ? AWAKEN_TIERS.find((t) => t.tier === activeTier.tier + 1) : AWAKEN_TIERS[AWAKEN_TIERS.length - 1];
     if (nextTier) {
-      const qualifiedCount = gearLevels.filter(
-        (lvl) => lvl >= nextTier.reqLvl,
-      ).length;
+      const qualifiedCount = gearLevels.filter((lvl) => lvl >= nextTier.reqLvl).length;
       progressInfo = `距離【${nextTier.name} (+${Math.round(nextTier.bonus * 100)}%)】需求 ${nextTier.reqCount} 件+${nextTier.reqLvl}：目前進度 ${qualifiedCount} / ${nextTier.reqCount} 件`;
     }
   }
@@ -122,14 +124,13 @@ function evaluateAwakening() {
     tier: activeTier ? activeTier.tier : 0,
     name: activeTier ? activeTier.name : "未開啟",
     bonus: activeTier ? activeTier.bonus : 0,
-    progressInfo: progressInfo,
+    progressInfo,
   };
 }
 
 function onAwakenModeChange(val) {
   playerProfile.awakenMode = val;
-  document.getElementById("enchantAwakenManualSelect").style.display =
-    val === "manual" ? "inline-block" : "none";
+  document.getElementById("enchantAwakenManualSelect").style.display = val === "manual" ? "inline-block" : "none";
   updateCalculations();
   saveProfile();
 }
@@ -142,8 +143,11 @@ function onManualAwakenChange(val) {
 
 function onWeaponModeChange(newMode) {
   playerProfile.weaponGrip = newMode;
+
   renderEnchantSlots();
   updateCalculations();
+  if (typeof renderEquipUI === "function") renderEquipUI();
+  if (typeof renderStatsUI === "function") renderStatsUI();
   saveProfile();
 }
 
@@ -169,10 +173,7 @@ function renderEnchantSlots() {
     let slotTotalLvl = 0;
 
     for (let i = 0; i < 3; i++) {
-      const ench =
-        playerProfile.enchants[slot.id] && playerProfile.enchants[slot.id][i]
-          ? playerProfile.enchants[slot.id][i]
-          : { city: "none", affix: "", level: 15 };
+      const ench = playerProfile.enchants[slot.id] && playerProfile.enchants[slot.id][i] ? playerProfile.enchants[slot.id][i] : { city: "none", affix: "", level: 15 };
 
       const isNone = !ench.city || ench.city === "none";
       const rowDisabled = !conf.enabled || isNone;
@@ -198,9 +199,7 @@ function renderEnchantSlots() {
       `;
     }
 
-    const sumLvlText = conf.enabled
-      ? `附魔等級: +${slotTotalLvl} / 45`
-      : `(已鎖定)`;
+    const sumLvlText = conf.enabled ? `附魔等級: +${slotTotalLvl} / 45` : `(已鎖定)`;
 
     card.innerHTML = `
       <div class="disabled-notice">🚫 雙手模式已禁用副手</div>
@@ -225,8 +224,7 @@ function renderEnchantSlots() {
     "1H_SHIELD": "單手+盾牌模式",
     DUAL_DAGGER: "雙持短劍模式",
   };
-  document.getElementById("weaponModeTag").innerText =
-    modeNames[playerProfile.weaponGrip] || modeNames["2H"];
+  document.getElementById("weaponModeTag").innerText = modeNames[playerProfile.weaponGrip] || modeNames["2H"];
 
   updateRestoreEnchantsButton();
 }
@@ -235,13 +233,8 @@ function generateCityOptions(category, selectedCity) {
   const noneOpt = `<option value="none" ${!selectedCity || selectedCity === "none" ? "selected" : ""}>— 未附魔 —</option>`;
   const catCities = ACTIVE_DB[category];
   if (!catCities) return noneOpt;
-  const cityOpts = CITY_ORDER.filter(
-    (item) => catCities[item.key] !== undefined,
-  )
-    .map(
-      (item) =>
-        `<option value="${item.key}" ${item.key === selectedCity ? "selected" : ""}>${item.name}</option>`,
-    )
+  const cityOpts = CITY_ORDER.filter((item) => catCities[item.key] !== undefined)
+    .map((item) => `<option value="${item.key}" ${item.key === selectedCity ? "selected" : ""}>${item.name}</option>`)
     .join("");
   return noneOpt + cityOpts;
 }
@@ -297,24 +290,13 @@ function onLevelChange(slotId, lineIdx, newLv) {
 }
 
 function clearAllEnchants() {
-  if (
-    !confirm(
-      "確定要清空全身 8 件裝備的所有附魔詞條嗎？（清空前會自動備份，可隨時復原）",
-    )
-  ) {
+  if (!confirm("確定要清空全身 8 件裝備的所有附魔詞條嗎？（清空前會自動備份，可隨時復原）")) {
     return;
   }
 
-  const hasAnyEnchant = BASE_SLOTS.some((slot) =>
-    (playerProfile.enchants[slot.id] || []).some(
-      (line) => line.city && line.city !== "none",
-    ),
-  );
+  const hasAnyEnchant = BASE_SLOTS.some((slot) => (playerProfile.enchants[slot.id] || []).some((line) => line.city && line.city !== "none"));
   if (hasAnyEnchant) {
-    localStorage.setItem(
-      ENCHANTS_BACKUP_KEY,
-      JSON.stringify(playerProfile.enchants),
-    );
+    localStorage.setItem(ENCHANTS_BACKUP_KEY, JSON.stringify(playerProfile.enchants));
   }
 
   BASE_SLOTS.forEach((slot) => {
@@ -389,16 +371,14 @@ function updateCalculations() {
     document.getElementById("awakenModeBadge").className = "badge badge-auto";
     document.getElementById("awakenModeBadge").innerText = "自動判定";
     document.getElementById("awakenCurrentText").innerText = activeName;
-    document.getElementById("awakenConditionProgress").innerText =
-      autoResult.progressInfo;
+    document.getElementById("awakenConditionProgress").innerText = autoResult.progressInfo;
   } else {
     activeBonus = playerProfile.awakenManualVal;
     activeName = `強制指定 (+${Math.round(activeBonus * 100)}%)`;
     document.getElementById("awakenModeBadge").className = "badge badge-manual";
     document.getElementById("awakenModeBadge").innerText = "手動覆蓋";
     document.getElementById("awakenCurrentText").innerText = activeName;
-    document.getElementById("awakenConditionProgress").innerText =
-      `⚠️ 已手動強制指定倍率（原自動判定應為：${autoResult.name}）`;
+    document.getElementById("awakenConditionProgress").innerText = `⚠️ 已手動強制指定倍率（原自動判定應為：${autoResult.name}）`;
   }
 
   const awakenMul = 1 + activeBonus;
@@ -409,10 +389,7 @@ function updateCalculations() {
     let currentSlotTotalLvl = 0;
 
     for (let i = 0; i < 3; i++) {
-      const ench =
-        playerProfile.enchants[slot.id] && playerProfile.enchants[slot.id][i]
-          ? playerProfile.enchants[slot.id][i]
-          : null;
+      const ench = playerProfile.enchants[slot.id] && playerProfile.enchants[slot.id][i] ? playerProfile.enchants[slot.id][i] : null;
       const rawEl = document.getElementById(`val_raw_${slot.id}_${i}`);
       const finalEl = document.getElementById(`val_final_${slot.id}_${i}`);
 
@@ -471,12 +448,8 @@ function updateCalculations() {
   renderSummaryPanel(totalsByKey);
 
   latestEnchantTotals = totalsByKey;
-  if (
-    typeof renderStatsUI === "function" &&
-    typeof updateStatsCalculations === "function"
-  ) {
+  if (typeof renderStatsUI === "function") {
     renderStatsUI();
-    updateStatsCalculations();
   }
 }
 
@@ -500,20 +473,10 @@ function renderSummaryPanel(totalsByKey) {
   });
 
   function getValueClass(key) {
-    if (
-      /^(crit_dmg|final_crit|final_aspd|final_haste)$/.test(key) ||
-      key.startsWith("pvp_final_")
-    ) {
+    if (/^(crit_dmg|final_crit|final_aspd|final_haste|final_dmg_deepen)$/.test(key) || key.startsWith("pvp_final_")) {
       return "highlight";
     }
-    if (
-      /^(final_p_dmg|final_m_dmg|p_dmg_add_pct|m_dmg_add_pct|p_atk_pct|m_atk_pct)$/.test(
-        key,
-      ) ||
-      (key.startsWith("elem_") &&
-        !key.startsWith("elem_res_") &&
-        !key.startsWith("elem_red_"))
-    ) {
+    if (/^(final_p_dmg|final_m_dmg|p_dmg_add_pct|m_dmg_add_pct|p_atk_pct|m_atk_pct)$/.test(key) || (key.startsWith("elem_") && !key.startsWith("elem_res_") && !key.startsWith("elem_red_"))) {
       return "green";
     }
     return "";
@@ -554,16 +517,12 @@ function renderSummaryPanel(totalsByKey) {
 
 function switchDbCategory(cat, btnEl) {
   currentEditorCategory = cat;
-  document
-    .querySelectorAll(".db-subtab-btn")
-    .forEach((b) => b.classList.remove("active"));
+  document.querySelectorAll(".db-subtab-btn").forEach((b) => b.classList.remove("active"));
 
   if (btnEl) {
     btnEl.classList.add("active");
   } else {
-    const targetBtn = Array.from(
-      document.querySelectorAll(".db-subtab-btn"),
-    ).find((b) => b.getAttribute("onclick")?.includes(cat));
+    const targetBtn = Array.from(document.querySelectorAll(".db-subtab-btn")).find((b) => b.getAttribute("onclick")?.includes(cat));
     if (targetBtn) targetBtn.classList.add("active");
   }
 
@@ -578,11 +537,9 @@ function switchDbCategory(cat, btnEl) {
       <th style="width: 120px; background:#44337a; color:#b794f4;">盾/副手換算 (1/3)</th>
       <th style="width: 60px;">操作</th>
     `;
-    document.getElementById("dbEditorNotice").innerText =
-      "💡 武器庫【雙手】、【單手】、【盾牌/副手】直接並列顯示。修改【雙手】數值時，單手與盾牌會即時自動換算！";
+    document.getElementById("dbEditorNotice").innerText = "💡 武器庫【雙手】、【單手】、【盾牌/副手】直接並列顯示。修改【雙手】數值時，單手與盾牌會即時自動換算！";
   } else {
-    const titleName =
-      cat === "armor" ? "防具基準值 (Lv.1)" : "飾品基準值 (Lv.1)";
+    const titleName = cat === "armor" ? "防具基準值 (Lv.1)" : "飾品基準值 (Lv.1)";
     headerRow.innerHTML = `
       <th style="width: 150px;">詞條代號 (ID)</th>
       <th style="width: 200px;">詞條細部全名</th>
@@ -590,10 +547,7 @@ function switchDbCategory(cat, btnEl) {
       <th style="width: 150px;">${titleName}</th>
       <th style="width: 60px;">操作</th>
     `;
-    document.getElementById("dbEditorNotice").innerText =
-      cat === "armor"
-        ? "💡 防具庫數值適用於盔甲、披風、鞋子，數值皆為 Lv.1 防具標準值。"
-        : "💡 飾品庫數值適用於飾品1、飾品2、護符，數值皆為 Lv.1 飾品標準值。";
+    document.getElementById("dbEditorNotice").innerText = cat === "armor" ? "💡 防具庫數值適用於盔甲、披風、鞋子，數值皆為 Lv.1 防具標準值。" : "💡 飾品庫數值適用於飾品1、飾品2、護符，數值皆為 Lv.1 飾品標準值。";
   }
 
   initCityEditorDropdown();
@@ -608,16 +562,11 @@ function initCityEditorDropdown() {
 
   let targetCity = previousCity && cities[previousCity] ? previousCity : null;
   if (!targetCity) {
-    targetCity =
-      CITY_ORDER.find((item) => cities[item.key] !== undefined)?.key ||
-      "prontera";
+    targetCity = CITY_ORDER.find((item) => cities[item.key] !== undefined)?.key || "prontera";
   }
 
   select.innerHTML = CITY_ORDER.filter((item) => cities[item.key] !== undefined)
-    .map(
-      (item) =>
-        `<option value="${item.key}" ${item.key === targetCity ? "selected" : ""}>${item.name}</option>`,
-    )
+    .map((item) => `<option value="${item.key}" ${item.key === targetCity ? "selected" : ""}>${item.name}</option>`)
     .join("");
 
   select.value = targetCity;
@@ -640,12 +589,7 @@ function renderCityEditorTable() {
   const affixKeys = Object.keys(city.affixes);
   const noticeEl = document.getElementById("dbEditorNotice");
   if (noticeEl) {
-    const partName =
-      currentEditorCategory === "weapon"
-        ? "⚔️ 武器"
-        : currentEditorCategory === "armor"
-          ? "🛡️ 防具"
-          : "💍 飾品";
+    const partName = currentEditorCategory === "weapon" ? "⚔️ 武器" : currentEditorCategory === "armor" ? "🛡️ 防具" : "💍 飾品";
     noticeEl.innerHTML = `💡 【${city.name}】${partName} 目前共有 <strong>${affixKeys.length} 種</strong> 官方標準附魔詞條。修改雙手數值時單手與盾牌會即時自動換算！`;
   }
 
@@ -695,11 +639,8 @@ function renderCityEditorTable() {
 }
 
 function updateDerivedWeaponCols(affixKey) {
-  const baseVal = parseFloat(
-    document.getElementById(`edit_base_${affixKey}`).value || 0,
-  );
-  const isPct =
-    document.getElementById(`edit_pct_${affixKey}`).value === "true";
+  const baseVal = parseFloat(document.getElementById(`edit_base_${affixKey}`).value || 0);
+  const isPct = document.getElementById(`edit_pct_${affixKey}`).value === "true";
 
   const oneHandVal = (baseVal * 2) / 3;
   const shieldVal = baseVal / 3;
@@ -725,11 +666,7 @@ function addNewAffixRow() {
 
 function removeAffixRow(affixKey) {
   const cityKey = document.getElementById("editorCitySelect").value;
-  if (
-    confirm(
-      `確定要刪除詞條 [${ACTIVE_DB[currentEditorCategory][cityKey].affixes[affixKey].name}] 嗎？`,
-    )
-  ) {
+  if (confirm(`確定要刪除詞條 [${ACTIVE_DB[currentEditorCategory][cityKey].affixes[affixKey].name}] 嗎？`)) {
     delete ACTIVE_DB[currentEditorCategory][cityKey].affixes[affixKey];
     renderCityEditorTable();
   }

@@ -9,6 +9,7 @@ function createDefaultStatsProfile() {
     extraStatPts: 0,
     atkStatOverride: "auto", // "auto" | "str" | "dex" | "int"
     includeEnchants: true,
+    includeEquips: true,
     alloc: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 },
     jobBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
     otherBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
@@ -64,31 +65,40 @@ function ensureStatsProfile() {
     return;
   }
   playerProfile.stats.mode = playerProfile.stats.mode || "level";
-  playerProfile.stats.extraStatPts = parseInt(
-    playerProfile.stats.extraStatPts || 0,
-  );
-  playerProfile.stats.atkStatOverride =
-    playerProfile.stats.atkStatOverride || "auto";
+  playerProfile.stats.extraStatPts = parseInt(playerProfile.stats.extraStatPts || 0);
+  playerProfile.stats.atkStatOverride = playerProfile.stats.atkStatOverride || "auto";
   if (playerProfile.stats.includeEnchants === undefined) {
     playerProfile.stats.includeEnchants = true;
   }
+  if (playerProfile.stats.includeEquips === undefined) {
+    playerProfile.stats.includeEquips = true;
+  }
   ["alloc", "jobBonus", "otherBonus", "otherPctBonus"].forEach((group) => {
-    playerProfile.stats[group] = Object.assign(
-      {},
-      def[group],
-      playerProfile.stats[group] || {},
-    );
+    playerProfile.stats[group] = Object.assign({}, def[group], playerProfile.stats[group] || {});
   });
-  playerProfile.stats.baseOffsets = Object.assign(
-    {},
-    def.baseOffsets,
-    playerProfile.stats.baseOffsets || {},
-  );
-  playerProfile.stats.flatAdjust = Object.assign(
-    {},
-    def.flatAdjust,
-    playerProfile.stats.flatAdjust || {},
-  );
+  playerProfile.stats.baseOffsets = Object.assign({}, def.baseOffsets, playerProfile.stats.baseOffsets || {});
+  playerProfile.stats.flatAdjust = Object.assign({}, def.flatAdjust, playerProfile.stats.flatAdjust || {});
+}
+
+function migrateStatMapKeys(obj) {
+  if (!obj || typeof obj !== "object" || typeof LEGACY_STAT_KEY_MAP === "undefined") return;
+  Object.keys(obj).forEach((k) => {
+    const mapped = LEGACY_STAT_KEY_MAP[k];
+    if (mapped && mapped !== k) {
+      obj[mapped] = (parseFloat(obj[mapped]) || 0) + (parseFloat(obj[k]) || 0);
+      delete obj[k];
+    }
+  });
+}
+
+function migrateLegacyProfileKeys() {
+  if (playerProfile.equip && playerProfile.equip.slots) {
+    Object.values(playerProfile.equip.slots).forEach((slot) => {
+      migrateStatMapKeys(slot.baseStats);
+      migrateStatMapKeys(slot.upgStats);
+      migrateStatMapKeys(slot.refStats);
+    });
+  }
 }
 
 let playerProfile = {
@@ -106,8 +116,7 @@ let playerProfile = {
 
 function saveProfile() {
   playerProfile.profileName = document.getElementById("profileName").value;
-  playerProfile.baseLv =
-    parseInt(document.getElementById("baseLv").value) || 170;
+  playerProfile.baseLv = parseInt(document.getElementById("baseLv").value) || 170;
   const maxLvEl = document.getElementById("serverMaxLv");
   if (maxLvEl) {
     playerProfile.serverMaxLv = Math.max(1, parseInt(maxLvEl.value) || 170);
@@ -115,14 +124,9 @@ function saveProfile() {
   playerProfile.jobClass = document.getElementById("jobClass").value;
   playerProfile.weaponGrip = document.getElementById("weaponGripMode").value;
   playerProfile.awakenMode = document.getElementById("awakenModeSelect").value;
-  playerProfile.awakenManualVal = parseFloat(
-    document.getElementById("enchantAwakenManualSelect").value,
-  );
+  playerProfile.awakenManualVal = parseFloat(document.getElementById("enchantAwakenManualSelect").value);
   playerProfile.customDb = ACTIVE_DB;
-  localStorage.setItem(
-    "rox_sim_save_modular_v2",
-    JSON.stringify(playerProfile),
-  );
+  localStorage.setItem("rox_sim_save_modular_v2", JSON.stringify(playerProfile));
 }
 
 function loadProfile() {
@@ -140,20 +144,19 @@ function loadProfile() {
     initDefaultEnchants();
   }
   ensureStatsProfile();
+  if (typeof ensureEquipProfile === "function") {
+    ensureEquipProfile();
+    migrateLegacyProfileKeys();
+  }
   applyProfileToUI();
 }
 
 function exportJsonFile() {
   saveProfile();
-  const dataStr =
-    "data:text/json;charset=utf-8," +
-    encodeURIComponent(JSON.stringify(playerProfile, null, 2));
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(playerProfile, null, 2));
   const downloadAnchor = document.createElement("a");
   downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute(
-    "download",
-    `${playerProfile.profileName || "rox_build"}.json`,
-  );
+  downloadAnchor.setAttribute("download", `${playerProfile.profileName || "rox_build"}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
@@ -181,6 +184,10 @@ function importJsonFile(e) {
       }
       playerProfile = importedData;
       ensureStatsProfile();
+      if (typeof ensureEquipProfile === "function") {
+        ensureEquipProfile();
+        migrateLegacyProfileKeys();
+      }
       saveProfile();
       applyProfileToUI();
       triggerFlashEffect();
@@ -204,6 +211,10 @@ function resetDefaults() {
     playerProfile.awakenManualVal = 0.9;
     playerProfile.customDb = null;
     playerProfile.stats = createDefaultStatsProfile();
+    delete playerProfile.equip;
+    if (typeof ensureEquipProfile === "function") {
+      ensureEquipProfile();
+    }
     initDefaultEnchants();
     applyProfileToUI();
     showToast("🔄 已重置為預設配裝！");
@@ -211,9 +222,7 @@ function resetDefaults() {
 }
 
 function triggerFlashEffect() {
-  const cards = document.querySelectorAll(
-    ".equip-card, .sidebar-panel, .awakening-status-box",
-  );
+  const cards = document.querySelectorAll(".equip-card, .equip-slot-card, .sidebar-panel, .awakening-status-box");
   cards.forEach((c) => c.classList.add("highlight-flash"));
   setTimeout(() => {
     cards.forEach((c) => c.classList.remove("highlight-flash"));
