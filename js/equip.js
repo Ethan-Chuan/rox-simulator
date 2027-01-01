@@ -3,7 +3,189 @@
  */
 
 let latestEquipTotals = {};
+let latestEquipExclusives = [];
+let latestEquipDynamicTopStats = [];
+let latestEquipActiveSuits = [];
 let latestEquipTotalsInitialized = false;
+
+function escapeEquipHtml(val) {
+  return String(val == null ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function resolveEquipAscendKey(item, ascendLv) {
+  if (!item || !item.effectByAscend) return ascendLv;
+  const keys = Object.keys(item.effectByAscend)
+    .map(Number)
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  if (keys.length === 0) return ascendLv;
+  if (ascendLv <= keys[0]) return keys[0];
+  if (ascendLv >= keys[keys.length - 1]) return keys[keys.length - 1];
+  let chosen = keys[0];
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i] <= ascendLv) chosen = keys[i];
+  }
+  return chosen;
+}
+
+function getEquipExclusiveText(item, ascendLv) {
+  if (!item || !item.effectByAscend) return "";
+  const chosenKey = resolveEquipAscendKey(item, ascendLv);
+  const ref = item.effectByAscend[chosenKey];
+  if (typeof ref === "string") return ref;
+  if (typeof ref === "number" && typeof EQUIP_EFFECTS_DATA !== "undefined") {
+    return EQUIP_EFFECTS_DATA[ref] || "";
+  }
+  return "";
+}
+
+function getEquipExclusiveRules(item, ascendLv) {
+  if (!item || typeof EQUIP_EFFECT_BONUS === "undefined") return [];
+  const entry = EQUIP_EFFECT_BONUS[item.id];
+  if (!entry) return [];
+  const chosenKey = resolveEquipAscendKey(item, ascendLv);
+  if (entry[chosenKey]) return entry[chosenKey];
+  if (entry.default) return entry.default;
+  return [];
+}
+
+function buildBestUniqueSlotMap(eq, handMode) {
+  const best = {};
+  EQUIP_SLOT_META.forEach((m) => {
+    if (m.key === "offHand" && handMode === "2H") return;
+    const s = eq.slots[m.key];
+    if (!s || !s.itemId) return;
+    const item = getCatalogItem(s.itemId);
+    if (!item) return;
+    const asc = Math.max(item.minAscend || 0, parseInt(s.ascendLv) || 0);
+    const ref = parseInt(s.refineLv) || 0;
+    const prev = best[item.id];
+    if (!prev || asc > prev.asc || (asc === prev.asc && ref > prev.ref)) {
+      best[item.id] = { slotKey: m.key, asc, ref };
+    }
+  });
+  return best;
+}
+
+function evaluateSlotExclusiveRules(item, slotKey, ascendLv, refineLv, bestUniqueMap) {
+  const rules = getEquipExclusiveRules(item, ascendLv);
+  const applied = {};
+  const dynamicTopStats = [];
+  let minRefineHint = null;
+  let skippedDuplicate = false;
+  let skippedSlotOnly = false;
+
+  rules.forEach((rule) => {
+    if (rule.slotOnly && rule.slotOnly !== slotKey) {
+      skippedSlotOnly = true;
+      return;
+    }
+    if (rule.unique && bestUniqueMap && bestUniqueMap[item.id] && bestUniqueMap[item.id].slotKey !== slotKey) {
+      skippedDuplicate = true;
+      return;
+    }
+    if (Array.isArray(rule.dynamicTopStats) && rule.dynamicTopStats.length >= 2) {
+      const t1 = parseFloat(rule.dynamicTopStats[0]);
+      const t2 = parseFloat(rule.dynamicTopStats[1]);
+      if (Number.isFinite(t1) && Number.isFinite(t2)) {
+        dynamicTopStats.push({ top1Pct: t1, top2Pct: t2 });
+      }
+    }
+    if (rule.perRefine) {
+      const minR = rule.minRefine || 0;
+      if (refineLv >= minR) {
+        const steps = refineLv - minR + 1;
+        Object.entries(rule.perRefine).forEach(([k, v]) => {
+          const num = parseFloat(v) * steps;
+          if (Number.isFinite(num) && num !== 0) applied[k] = (applied[k] || 0) + num;
+        });
+      } else if (minRefineHint === null || minR < minRefineHint) {
+        minRefineHint = minR;
+      }
+    }
+    if (rule.stats) {
+      const minR = rule.minRefine != null ? rule.minRefine : 0;
+      const maxR = rule.maxRefine != null ? rule.maxRefine : Infinity;
+      if (refineLv >= minR && refineLv <= maxR) {
+        Object.entries(rule.stats).forEach(([k, v]) => {
+          const num = parseFloat(v);
+          if (Number.isFinite(num) && num !== 0) applied[k] = (applied[k] || 0) + num;
+        });
+      } else if (refineLv < minR && (minRefineHint === null || minR < minRefineHint)) {
+        minRefineHint = minR;
+      }
+    }
+  });
+
+  const hasApplied = Object.keys(applied).length > 0 || dynamicTopStats.length > 0;
+  return {
+    applied,
+    dynamicTopStats,
+    hasDynamic: dynamicTopStats.length > 0,
+    hasRules: rules.length > 0,
+    minRefineHint,
+    skippedDuplicate: skippedDuplicate && !hasApplied,
+    skippedSlotOnly: skippedSlotOnly && !hasApplied,
+  };
+}
+
+function computeExclusiveEffectBonuses(eq, handMode) {
+  const bonuses = {};
+  const activeExclusives = [];
+  const dynamicTopStats = [];
+  const bestUniqueMap = buildBestUniqueSlotMap(eq, handMode);
+  const applyBonuses = eq.applySetBonuses !== false;
+
+  EQUIP_SLOT_META.forEach((m) => {
+    if (m.key === "offHand" && handMode === "2H") return;
+    const s = eq.slots[m.key];
+    if (!s) return;
+    const item = getCatalogItem(s.itemId);
+    if (!item) return;
+
+    const ascLv = Math.max(item.minAscend || 0, parseInt(s.ascendLv) || 0);
+    const refLv = parseInt(s.refineLv) || 0;
+    const text = getEquipExclusiveText(item, ascLv);
+    const evalRes = evaluateSlotExclusiveRules(item, m.key, ascLv, refLv, bestUniqueMap);
+
+    if (applyBonuses) {
+      Object.entries(evalRes.applied).forEach(([k, v]) => {
+        bonuses[k] = (bonuses[k] || 0) + v;
+      });
+      evalRes.dynamicTopStats.forEach((d) => {
+        dynamicTopStats.push({ itemId: item.id, name: item.name, top1Pct: d.top1Pct, top2Pct: d.top2Pct });
+      });
+    }
+
+    if (text) {
+      const hasAnyStaticOrDyn = evalRes.hasDynamic || Object.keys(evalRes.applied).length > 0;
+      activeExclusives.push({
+        slotKey: m.key,
+        slotLabel: m.label,
+        itemId: item.id,
+        name: item.name,
+        ascendLv: ascLv,
+        refineLv: refLv,
+        text,
+        appliedStats: applyBonuses ? evalRes.applied : {},
+        dynamicTopStats: applyBonuses ? evalRes.dynamicTopStats : [],
+        hasDynamic: applyBonuses && evalRes.hasDynamic,
+        hasPassive: applyBonuses && Object.keys(evalRes.applied).length > 0,
+        disabledByToggle: !applyBonuses && hasAnyStaticOrDyn,
+        minRefineHint: evalRes.minRefineHint,
+        skippedDuplicate: evalRes.skippedDuplicate,
+        skippedSlotOnly: evalRes.skippedSlotOnly,
+      });
+    }
+  });
+
+  return { bonuses, activeExclusives, dynamicTopStats };
+}
 
 function createDefaultEquipSlot() {
   return {
@@ -387,24 +569,61 @@ function computeEquipTotalsSilent() {
     addVal("final_dmg_red", wAwk.finalDmgRed);
   }
 
-  // 套裝常駐固定效果計入（依 EQUIP_SUITS_DATA + EQUIP_SUIT_BONUS 映射）
+  // 套裝常駐固定效果 + 金裝專屬常駐效果計入
   let appliedSetBonuses = [];
+  const exclusiveRes = computeExclusiveEffectBonuses(eq, handMode);
   if (eq.applySetBonuses !== false) {
     const suitRes = computeSuitBonusTotals(suitPieces);
     Object.entries(suitRes.bonuses).forEach(([k, v]) => addVal(k, v));
     appliedSetBonuses = suitRes.appliedSetBonuses;
+
+    Object.entries(exclusiveRes.bonuses).forEach(([k, v]) => addVal(k, v));
+  }
+
+  // 整理已觸發的套裝效果清單（供人物素質頁詳細屬性同步呈現）
+  const activeSuits = [];
+  if (typeof EQUIP_SUITS_DATA !== "undefined" && suitPieces) {
+    Object.entries(suitPieces)
+      .sort((a, b) => b[1].length - a[1].length)
+      .forEach(([si, list]) => {
+        const suit = EQUIP_SUITS_DATA[si];
+        if (!suit) return;
+        const sorted = [...list].sort((a, b) => b.ascendLv - a.ascendLv || b.relLv - a.relLv);
+        const count = sorted.length;
+        const rarTag = formatSuitRarityTag(suit.rarities);
+        (suit.tiers || []).forEach((t) => {
+          if (count < t.count) return;
+          const eff = sorted[t.count - 1] || { ascendLv: 0, relLv: 0 };
+          const hasSuitBonusRule = typeof EQUIP_SUIT_BONUS !== "undefined" && !!(EQUIP_SUIT_BONUS[suit.name] && EQUIP_SUIT_BONUS[suit.name][t.count]);
+          const hasPanelBonus = eq.applySetBonuses !== false && hasSuitBonusRule;
+          activeSuits.push({
+            name: suit.name,
+            rarTag,
+            count,
+            tierCount: t.count,
+            skill: t.skill || "",
+            ascendLv: eff.ascendLv,
+            descHtml: formatSuitTierText(t, eff.relLv),
+            hasSuitBonusRule,
+            hasPanelBonus,
+          });
+        });
+      });
   }
 
   latestEquipTotals = totals;
+  latestEquipExclusives = exclusiveRes.activeExclusives;
+  latestEquipDynamicTopStats = exclusiveRes.dynamicTopStats;
+  latestEquipActiveSuits = activeSuits;
   latestEquipTotalsInitialized = true;
-  return { totals, suitPieces, appliedSetBonuses, upgAwk, refAwk, wAwk };
+  return { totals, suitPieces, appliedSetBonuses, activeExclusives: exclusiveRes.activeExclusives, dynamicTopStats: exclusiveRes.dynamicTopStats, activeSuits, upgAwk, refAwk, wAwk };
 }
 
 function updateEquipCalculations() {
   const res = computeEquipTotalsSilent();
   if (!res || !res.totals) return;
   renderEquipAwakenHeaders(res.upgAwk, res.refAwk);
-  renderEquipSummary(res.totals, res.suitPieces, res.upgAwk, res.refAwk, res.wAwk);
+  renderEquipSummary(res.totals, res.suitPieces, res.activeExclusives, res.upgAwk, res.refAwk, res.wAwk);
 
   if (typeof updateStatsCalculations === "function") {
     updateStatsCalculations();
@@ -495,7 +714,7 @@ function renderStatEditorRows(slotKey, section, statObj) {
   `;
 }
 
-function renderEquipSlotCard(m, eq, handMode) {
+function renderEquipSlotCard(m, eq, handMode, bestUniqueMap) {
   const isLocked = m.key === "offHand" && handMode === "2H";
   if (isLocked) {
     return `
@@ -542,6 +761,39 @@ function renderEquipSlotCard(m, eq, handMode) {
     })
     .join("");
 
+  const curAscend = Math.max(ascMin, parseInt(s.ascendLv) || 0);
+  const exclText = getEquipExclusiveText(curItem, curAscend);
+  let exclHtml = "";
+  if (exclText) {
+    const evalPreview = evaluateSlotExclusiveRules(curItem, m.key, curAscend, parseInt(s.refineLv) || 0, bestUniqueMap || null);
+    const hasStaticOrDyn = evalPreview.hasDynamic || Object.keys(evalPreview.applied).length > 0;
+    const applyOn = eq.applySetBonuses !== false;
+    const hasPassiveNow = applyOn && Object.keys(evalPreview.applied).length > 0;
+    const hasDynamicNow = applyOn && evalPreview.hasDynamic;
+    const statusTag = hasDynamicNow
+      ? `<span class="eq-excl-badge is-applied">✓ 依六維動態計入</span>`
+      : hasPassiveNow
+        ? `<span class="eq-excl-badge is-applied">✓ 已計入面板</span>`
+        : !applyOn && hasStaticOrDyn
+          ? `<span class="eq-excl-badge">未計入面板</span>`
+          : evalPreview.skippedDuplicate
+            ? `<span class="eq-excl-badge">同裝備僅生效 1 件</span>`
+            : evalPreview.skippedSlotOnly
+              ? `<span class="eq-excl-badge">僅主手生效</span>`
+              : evalPreview.minRefineHint != null
+                ? `<span class="eq-excl-badge is-pending">精煉 +${evalPreview.minRefineHint} 起計入</span>`
+                : `<span class="eq-excl-badge">觸發型</span>`;
+    exclHtml = `
+      <div class="eq-exclusive-box">
+        <div class="eq-exclusive-title">
+          <span>✨ 裝備專屬 (改${curAscend})</span>
+          ${statusTag}
+        </div>
+        <div class="eq-exclusive-text">${escapeEquipHtml(exclText).replace(/\n/g, "<br>")}</div>
+      </div>
+    `;
+  }
+
   return `
     <div class="equip-slot-card rarity-${s.rarity}">
       <div class="equip-slot-header">
@@ -563,7 +815,7 @@ function renderEquipSlotCard(m, eq, handMode) {
 
       <div class="eq-levels-row">
         <label>改良階級
-          <input type="number" min="${ascMin}" max="${ascMax}" value="${Math.max(ascMin, parseInt(s.ascendLv) || 0)}"
+          <input type="number" min="${ascMin}" max="${ascMax}" value="${curAscend}"
             onchange="onEquipLevelChange('${m.key}', 'ascendLv', this.value)" />
         </label>
         <label>強化 (上限${maxUpg})
@@ -575,6 +827,8 @@ function renderEquipSlotCard(m, eq, handMode) {
             onchange="onEquipLevelChange('${m.key}', 'refineLv', this.value)" />
         </label>
       </div>
+
+      ${exclHtml}
 
       <div class="eq-section-box">
         <div class="eq-section-title">基礎白字（含改良/專屬，不吃覺醒）</div>
@@ -606,8 +860,9 @@ function renderEquipSlotsGrid() {
     metaMap[m.key] = m;
   });
 
+  const bestUniqueMap = buildBestUniqueSlotMap(eq, handMode);
   const renderGroup = (title, rowClass, keys) => {
-    const cardsHtml = keys.map((k) => renderEquipSlotCard(metaMap[k], eq, handMode)).join("");
+    const cardsHtml = keys.map((k) => renderEquipSlotCard(metaMap[k], eq, handMode, bestUniqueMap)).join("");
     return `
       <div class="equip-group-section">
         <div class="equip-group-title">${title}</div>
@@ -680,28 +935,79 @@ function formatSuitTierText(tier, relLv) {
   const vals = chosen ? chosen.values || [] : [];
   let out = "";
   for (let i = 0; i < parts.length; i++) {
-    out += parts[i];
-    if (i < vals.length) out += `<b>${vals[i]}</b>`;
+    out += escapeEquipHtml(parts[i]);
+    if (i < vals.length) out += `<b>${escapeEquipHtml(vals[i])}</b>`;
   }
   return out.replace(/\n/g, "<br>");
 }
 
-function renderEquipSummary(totals, suitPieces, upgAwk, refAwk, wAwk) {
+function renderEquipSummary(totals, suitPieces, activeExclusives, upgAwk, refAwk, wAwk) {
   const box = document.getElementById("equipSummaryContent");
   if (!box) return;
 
-  const statRows = EQUIP_STAT_DEFS.filter((d) => (totals[d.key] || 0) !== 0)
+  const shownKeys = new Set();
+  const fmtSignedVal = (val, isPct) => {
+    const sign = val >= 0 ? "+" : "";
+    return isPct ? `${sign}${val.toFixed(2)}%` : `${sign}${Math.round(val).toLocaleString()}`;
+  };
+
+  const statDictList = typeof STAT_DICT !== "undefined" ? STAT_DICT : EQUIP_STAT_DEFS;
+  const primaryRows = statDictList
+    .filter((d) => Math.abs(totals[d.key] || 0) > 1e-6)
     .map((d) => {
+      shownKeys.add(d.key);
       const val = totals[d.key];
-      const text = d.unit === "%" ? `${val.toFixed(2)}%` : Math.round(val).toLocaleString();
+      const text = fmtSignedVal(val, d.unit === "%");
       return `
         <div class="stat-row">
-          <span class="stat-label">${d.label}:</span>
-          <span class="stat-value highlight">+${text}</span>
+          <span class="stat-label">${escapeEquipHtml(d.label)}:</span>
+          <span class="stat-value highlight">${text}</span>
         </div>
       `;
-    })
-    .join("");
+    });
+
+  // 額外顯示不在 STAT_DICT 內的常駐專屬詞條（例如種族/體型/元素對象增減傷）
+  const extraLabelMap = typeof EXTRA_STAT_LABEL_MAP !== "undefined" ? EXTRA_STAT_LABEL_MAP : {};
+  Object.entries(totals).forEach(([k, val]) => {
+    if (shownKeys.has(k) || !Number.isFinite(val) || Math.abs(val) <= 1e-6) return;
+    const meta = extraLabelMap[k];
+    const label = meta ? meta.label : k;
+    const isPct = meta ? meta.isPct : true;
+    primaryRows.push(`
+      <div class="stat-row">
+        <span class="stat-label">${escapeEquipHtml(label)}:</span>
+        <span class="stat-value highlight">${fmtSignedVal(val, isPct)}</span>
+      </div>
+    `);
+  });
+  const statRows = primaryRows.join("");
+
+  const exclRows =
+    Array.isArray(activeExclusives) && activeExclusives.length > 0
+      ? activeExclusives
+          .map((ex) => {
+            const badge = ex.hasDynamic
+              ? `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 依六維動態計入</span>`
+              : ex.hasPassive
+                ? `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 已計入面板</span>`
+                : ex.disabledByToggle
+                  ? `<span style="color:var(--text-muted, #94a3b8);"> （未計入面板）</span>`
+                  : ex.skippedDuplicate
+                    ? `<span style="color:var(--text-muted, #94a3b8);"> （同裝備僅生效 1 件）</span>`
+                    : ex.skippedSlotOnly
+                      ? `<span style="color:var(--text-muted, #94a3b8);"> （僅主手生效）</span>`
+                      : ex.minRefineHint != null
+                        ? `<span style="color:var(--text-muted, #94a3b8);"> （精煉 +${ex.minRefineHint} 起計入）</span>`
+                        : "";
+            return `
+          <div class="eq-set-item ${ex.hasPassive || ex.hasDynamic ? "is-active" : ""}">
+            <div><strong>${escapeEquipHtml(ex.name)}</strong> <small style="color:var(--text-sub);">(${escapeEquipHtml(ex.slotLabel)} · 改${ex.ascendLv})</small>${badge}</div>
+            <div class="eq-set-desc" style="margin-top:4px;">${escapeEquipHtml(ex.text).replace(/\n/g, "<br>")}</div>
+          </div>
+        `;
+          })
+          .join("")
+      : "";
 
   const setRows =
     typeof EQUIP_SUITS_DATA !== "undefined" && suitPieces && Object.keys(suitPieces).length > 0
@@ -762,6 +1068,15 @@ function renderEquipSummary(totals, suitPieces, upgAwk, refAwk, wAwk) {
       <div class="stat-section-title">全身套裝觸發狀態</div>
       ${setRows || `<div class="eq-empty-hint">尚未湊齊任何套裝</div>`}
     </div>
+
+    ${
+      exclRows
+        ? `<div class="stat-section">
+      <div class="stat-section-title">裝備專屬效果一覽</div>
+      ${exclRows}
+    </div>`
+        : ""
+    }
   `;
 }
 

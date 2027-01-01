@@ -1159,3 +1159,44 @@ button.btn-success {
   color: var(--text-sub);
   line-height: 1.4;
 }
+.eq-exclusive-box {
+  background: rgba(245, 176, 65, 0.06);
+  border: 1px solid rgba(245, 176, 65, 0.3);
+  border-radius: 6px;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+}
+.eq-exclusive-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--accent-gold);
+  margin-bottom: 4px;
+}
+.eq-exclusive-text {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-main);
+  word-break: break-word;
+}
+.eq-excl-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-sub);
+  font-weight: normal;
+}
+.eq-excl-badge.is-applied {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  font-weight: bold;
+}
+.eq-excl-badge.is-pending {
+  background: rgba(245, 176, 65, 0.16);
+  color: var(--accent-gold);
+}
