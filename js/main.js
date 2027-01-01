@@ -42,6 +42,7 @@ function switchTab(tabId, btnEl) {
   if (tabId === "tabStats" && typeof renderStatsUI === "function") {
     renderStatsUI();
   }
+  requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
 }
 
 // 依當前職業規範同步武器握持模式（附魔頁 & 裝備頁下拉選單雙向鎖定）
@@ -98,6 +99,21 @@ function applyProfileToUI() {
   // 2. 載入自訂或預設資料庫
   if (playerProfile.customDb) {
     ACTIVE_DB = playerProfile.customDb;
+    // 舊存檔回填武器官方特例（僅在未曾設定 grip 且基準值未自訂修改時回填）
+    const defWeapon = DEFAULT_MASTER_DB.weapon || {};
+    const curWeapon = ACTIVE_DB.weapon || {};
+    Object.keys(defWeapon).forEach((cityKey) => {
+      const defAffixes = (defWeapon[cityKey] && defWeapon[cityKey].affixes) || {};
+      const curAffixes = curWeapon[cityKey] && curWeapon[cityKey].affixes;
+      if (!curAffixes) return;
+      Object.keys(defAffixes).forEach((affixKey) => {
+        const defAffix = defAffixes[affixKey];
+        const curAffix = curAffixes[affixKey];
+        if (defAffix.grip && curAffix && curAffix.grip === undefined && curAffix.base === defAffix.base) {
+          curAffix.grip = JSON.parse(JSON.stringify(defAffix.grip));
+        }
+      });
+    });
   } else {
     ACTIVE_DB = JSON.parse(JSON.stringify(DEFAULT_MASTER_DB));
   }

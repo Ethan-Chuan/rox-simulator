@@ -5,6 +5,15 @@ let currentEditorCategory = "weapon";
 let latestEnchantTotals = {};
 const ENCHANTS_BACKUP_KEY = "rox_sim_enchants_backup_v1";
 
+function escapeHtml(val) {
+  return String(val == null ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function initDefaultEnchants() {
   BASE_SLOTS.forEach((slot) => {
     playerProfile.enchants[slot.id] = [
@@ -22,6 +31,7 @@ function getSlotConfig(slotId) {
       return {
         enabled: true,
         ratio: 1.0,
+        gripKey: "2H",
         title: "主手 (雙手武器)",
         tag: "雙手 100% 基準",
       };
@@ -30,6 +40,7 @@ function getSlotConfig(slotId) {
       return {
         enabled: true,
         ratio: 2 / 3,
+        gripKey: "1H",
         title: "主手 (單手武器)",
         tag: "單手 66.7% (2/3)",
       };
@@ -38,6 +49,7 @@ function getSlotConfig(slotId) {
       return {
         enabled: true,
         ratio: 0.5,
+        gripKey: "dagger",
         title: "主手 (短劍)",
         tag: "短劍 50% (1/2)",
       };
@@ -48,6 +60,7 @@ function getSlotConfig(slotId) {
       return {
         enabled: false,
         ratio: 0,
+        gripKey: null,
         title: "副手 (已鎖定)",
         tag: "雙手武器無法持盾",
       };
@@ -56,6 +69,7 @@ function getSlotConfig(slotId) {
       return {
         enabled: true,
         ratio: 1 / 3,
+        gripKey: "shield",
         title: "副手 (盾牌/副手)",
         tag: "盾牌 33.3% (1/3)",
       };
@@ -64,6 +78,7 @@ function getSlotConfig(slotId) {
       return {
         enabled: true,
         ratio: 0.5,
+        gripKey: "dagger",
         title: "副手 (短劍)",
         tag: "短劍 50% (1/2)",
       };
@@ -72,6 +87,7 @@ function getSlotConfig(slotId) {
   return {
     enabled: true,
     ratio: 1.0,
+    gripKey: null,
     title: BASE_SLOTS.find((s) => s.id === slotId).name,
     tag: "標準 100%",
   };
@@ -413,7 +429,13 @@ function updateCalculations() {
 
       let baseVal = affixData.base;
       if (slot.category === "weapon") {
-        baseVal = affixData.base * conf.ratio;
+        const rawGrip = affixData.grip && affixData.grip[conf.gripKey];
+        const gripNum = rawGrip !== "" && rawGrip != null ? Number(rawGrip) : NaN;
+        if (conf.gripKey && conf.gripKey !== "2H" && Number.isFinite(gripNum)) {
+          baseVal = gripNum;
+        } else {
+          baseVal = affixData.base * conf.ratio;
+        }
       }
 
       const rawVal = baseVal * ench.level;
@@ -526,18 +548,23 @@ function switchDbCategory(cat, btnEl) {
     if (targetBtn) targetBtn.classList.add("active");
   }
 
+  const tableEl = document.getElementById("dbEditorTable");
+  if (tableEl) {
+    tableEl.classList.toggle("is-weapon", cat === "weapon");
+  }
+
   const headerRow = document.getElementById("dbTableHeaderRow");
   if (cat === "weapon") {
     headerRow.innerHTML = `
-      <th style="width: 140px;">詞條代號 (ID)</th>
-      <th style="width: 180px;">詞條細部全名</th>
+      <th style="width: 120px;">詞條代號 (ID)</th>
+      <th style="width: 160px;">詞條細部全名</th>
       <th style="width: 90px;">類型</th>
-      <th style="width: 120px; background:#1a365d; color:#63b3ed;">雙手基準 (3/3)</th>
-      <th style="width: 120px; background:#234e52; color:#4fd1c5;">單手換算 (2/3)</th>
-      <th style="width: 120px; background:#44337a; color:#b794f4;">盾/副手換算 (1/3)</th>
-      <th style="width: 60px;">操作</th>
+      <th style="width: 110px; background:#1a365d; color:#63b3ed;">雙手基準 (3/3)</th>
+      <th style="width: 105px; background:#234e52; color:#4fd1c5;">單手 (2/3)</th>
+      <th style="width: 105px; background:#44337a; color:#b794f4;">盾‧副手 (1/3)</th>
+      <th style="width: 105px; background:#4a3728; color:#f6ad55;">短劍 (1/2)</th>
+      <th style="width: 56px;">操作</th>
     `;
-    document.getElementById("dbEditorNotice").innerText = "💡 武器庫【雙手】、【單手】、【盾牌/副手】直接並列顯示。修改【雙手】數值時，單手與盾牌會即時自動換算！";
   } else {
     const titleName = cat === "armor" ? "防具基準值 (Lv.1)" : "飾品基準值 (Lv.1)";
     headerRow.innerHTML = `
@@ -547,7 +574,6 @@ function switchDbCategory(cat, btnEl) {
       <th style="width: 150px;">${titleName}</th>
       <th style="width: 60px;">操作</th>
     `;
-    document.getElementById("dbEditorNotice").innerText = cat === "armor" ? "💡 防具庫數值適用於盔甲、披風、鞋子，數值皆為 Lv.1 防具標準值。" : "💡 飾品庫數值適用於飾品1、飾品2、護符，數值皆為 Lv.1 飾品標準值。";
   }
 
   initCityEditorDropdown();
@@ -590,47 +616,72 @@ function renderCityEditorTable() {
   const noticeEl = document.getElementById("dbEditorNotice");
   if (noticeEl) {
     const partName = currentEditorCategory === "weapon" ? "⚔️ 武器" : currentEditorCategory === "armor" ? "🛡️ 防具" : "💍 飾品";
-    noticeEl.innerHTML = `💡 【${city.name}】${partName} 目前共有 <strong>${affixKeys.length} 種</strong> 官方標準附魔詞條。修改雙手數值時單手與盾牌會即時自動換算！`;
+    const extraHint = currentEditorCategory === "weapon" ? " 修改雙手數值時其他欄位會自動換算；填入數值即可覆寫官方特例。" : "";
+    noticeEl.innerHTML = `💡 【${escapeHtml(city.name)}】${partName} 共 <strong>${affixKeys.length} 種</strong>詞條。${extraHint}`;
   }
 
   affixKeys.forEach((affixKey) => {
     const item = city.affixes[affixKey];
     const tr = document.createElement("tr");
+    const safeKey = escapeHtml(affixKey);
+    const safeName = escapeHtml(item.name);
 
     if (currentEditorCategory === "weapon") {
       const oneHandVal = (item.base * 2) / 3;
       const shieldVal = item.base / 3;
+      const daggerVal = item.base / 2;
+      const g = item.grip || {};
+      const readGrip = (v) => (v !== "" && v != null && Number.isFinite(Number(v)) ? String(Number(v)) : "");
+      const g1h = readGrip(g["1H"]);
+      const gShield = readGrip(g.shield);
+      const gDagger = readGrip(g.dagger);
 
       tr.innerHTML = `
-        <td><input type="text" value="${affixKey}" id="edit_id_${affixKey}" readonly style="opacity:0.7;"></td>
-        <td><input type="text" value="${item.name}" id="edit_name_${affixKey}"></td>
+        <td><input type="text" value="${safeKey}" id="edit_id_${safeKey}" readonly style="opacity:0.7;"></td>
+        <td><input type="text" value="${safeName}" id="edit_name_${safeKey}"></td>
         <td>
-          <select id="edit_pct_${affixKey}" onchange="updateDerivedWeaponCols('${affixKey}')">
+          <select id="edit_pct_${safeKey}" onchange="updateDerivedWeaponCols('${safeKey}')">
             <option value="true" ${item.isPct ? "selected" : ""}>百分比 (%)</option>
             <option value="false" ${!item.isPct ? "selected" : ""}>固定值</option>
           </select>
         </td>
         <td>
-          <input type="number" step="0.1" value="${item.base}" id="edit_base_${affixKey}"
+          <input type="number" step="0.01" value="${Number.isFinite(Number(item.base)) ? item.base : 0}" id="edit_base_${safeKey}"
                  style="border-color:#3182ce; font-weight:bold;"
-                 oninput="updateDerivedWeaponCols('${affixKey}')">
+                 oninput="updateDerivedWeaponCols('${safeKey}')">
         </td>
-        <td class="derived-val" id="col_1h_${affixKey}">${formatNumDisplay(oneHandVal, item.isPct)}</td>
-        <td class="derived-val" id="col_shield_${affixKey}">${formatNumDisplay(shieldVal, item.isPct)}</td>
-        <td><button onclick="removeAffixRow('${affixKey}')" style="color:var(--accent-red); padding:2px 8px;">刪除</button></td>
+        <td>
+          <input type="number" step="0.01" id="edit_g1h_${safeKey}" value="${g1h}"
+                 placeholder="${formatNumDisplay(oneHandVal, item.isPct)}"
+                 class="${g1h !== "" ? "is-override" : ""}"
+                 oninput="this.classList.toggle('is-override', this.value.trim() !== '')">
+        </td>
+        <td>
+          <input type="number" step="0.01" id="edit_gshield_${safeKey}" value="${gShield}"
+                 placeholder="${formatNumDisplay(shieldVal, item.isPct)}"
+                 class="${gShield !== "" ? "is-override" : ""}"
+                 oninput="this.classList.toggle('is-override', this.value.trim() !== '')">
+        </td>
+        <td>
+          <input type="number" step="0.01" id="edit_gdagger_${safeKey}" value="${gDagger}"
+                 placeholder="${formatNumDisplay(daggerVal, item.isPct)}"
+                 class="${gDagger !== "" ? "is-override" : ""}"
+                 oninput="this.classList.toggle('is-override', this.value.trim() !== '')">
+        </td>
+        <td><button onclick="removeAffixRow('${safeKey}')" style="color:var(--accent-red); padding:2px 8px;">刪除</button></td>
       `;
     } else {
       tr.innerHTML = `
-        <td><input type="text" value="${affixKey}" id="edit_id_${affixKey}" readonly style="opacity:0.7;"></td>
-        <td><input type="text" value="${item.name}" id="edit_name_${affixKey}"></td>
+        <td><input type="text" value="${safeKey}" id="edit_id_${safeKey}" readonly style="opacity:0.7;"></td>
+        <td><input type="text" value="${safeName}" id="edit_name_${safeKey}"></td>
         <td>
-          <select id="edit_pct_${affixKey}">
+          <select id="edit_pct_${safeKey}">
             <option value="true" ${item.isPct ? "selected" : ""}>百分比 (%)</option>
             <option value="false" ${!item.isPct ? "selected" : ""}>固定值</option>
           </select>
         </td>
-        <td><input type="number" step="0.1" value="${item.base}" id="edit_base_${affixKey}"></td>
-        <td><button onclick="removeAffixRow('${affixKey}')" style="color:var(--accent-red); padding:2px 8px;">刪除</button></td>
+        <td><input type="number" step="0.01" value="${Number.isFinite(Number(item.base)) ? item.base : 0}" id="edit_base_${safeKey}"></td>
+        <td><button onclick="removeAffixRow('${safeKey}')" style="color:var(--accent-red); padding:2px 8px;">刪除</button></td>
       `;
     }
 
@@ -644,12 +695,15 @@ function updateDerivedWeaponCols(affixKey) {
 
   const oneHandVal = (baseVal * 2) / 3;
   const shieldVal = baseVal / 3;
+  const daggerVal = baseVal / 2;
 
-  const col1H = document.getElementById(`col_1h_${affixKey}`);
-  const colShield = document.getElementById(`col_shield_${affixKey}`);
+  const col1H = document.getElementById(`edit_g1h_${affixKey}`);
+  const colShield = document.getElementById(`edit_gshield_${affixKey}`);
+  const colDagger = document.getElementById(`edit_gdagger_${affixKey}`);
 
-  if (col1H) col1H.innerText = formatNumDisplay(oneHandVal, isPct);
-  if (colShield) colShield.innerText = formatNumDisplay(shieldVal, isPct);
+  if (col1H) col1H.placeholder = formatNumDisplay(oneHandVal, isPct);
+  if (colShield) colShield.placeholder = formatNumDisplay(shieldVal, isPct);
+  if (colDagger) colDagger.placeholder = formatNumDisplay(daggerVal, isPct);
 }
 
 function addNewAffixRow() {
@@ -684,7 +738,30 @@ function saveCityDatabase() {
     if (nameEl) {
       city.affixes[affixKey].name = nameEl.value;
       city.affixes[affixKey].isPct = pctEl.value === "true";
-      city.affixes[affixKey].base = parseFloat(baseEl.value || 0);
+      const baseRaw = baseEl.value.trim();
+      const baseNum = baseRaw !== "" ? Number(baseRaw) : NaN;
+      city.affixes[affixKey].base = Number.isFinite(baseNum) ? baseNum : 0;
+
+      if (currentEditorCategory === "weapon") {
+        const fields = [
+          ["1H", document.getElementById(`edit_g1h_${affixKey}`)],
+          ["shield", document.getElementById(`edit_gshield_${affixKey}`)],
+          ["dagger", document.getElementById(`edit_gdagger_${affixKey}`)],
+        ];
+        const nextGrip = { ...(city.affixes[affixKey].grip || {}) };
+        fields.forEach(([gk, el]) => {
+          if (!el) return;
+          const raw = el.value.trim();
+          const num = raw !== "" ? Number(raw) : NaN;
+          if (raw !== "" && Number.isFinite(num)) {
+            nextGrip[gk] = num;
+          } else {
+            delete nextGrip[gk];
+          }
+        });
+        // 保留空物件 grip: {} 以區分「使用者主動清空」與「未回填的舊存檔」
+        city.affixes[affixKey].grip = nextGrip;
+      }
     }
   });
 

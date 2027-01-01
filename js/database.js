@@ -347,8 +347,8 @@ const DEFAULT_MASTER_DB = {
         int_pct:         { name: "8. 智力 %",             base: 1.68, isPct: true },
         dex_pct:         { name: "9. 靈巧 %",             base: 1.68, isPct: true },
         luk_pct:         { name: "10. 幸運 %",            base: 1.68, isPct: true },
-        p_dmg_add_pct:   { name: "11. 物傷附加 %",        base: 6.99, isPct: true },
-        m_dmg_add_pct:   { name: "12. 魔傷附加 %",        base: 6.99, isPct: true }
+        p_dmg_add_pct:   { name: "11. 物傷附加 %",        base: 6.99, isPct: true, grip: { dagger: 3.49 } },
+        m_dmg_add_pct:   { name: "12. 魔傷附加 %",        base: 6.99, isPct: true, grip: { dagger: 3.49 } }
       }
     },
     comodo: {
@@ -389,10 +389,10 @@ const DEFAULT_MASTER_DB = {
         pvp_final_m_dmg:  { name: "2. PVP 最終魔傷附加 %", base: 3.0, isPct: true },
         pvp_p_dmg_add:    { name: "3. PVP 物傷附加",       base: 180, isPct: false },
         pvp_m_dmg_add:    { name: "4. PVP 魔傷附加",       base: 180, isPct: false },
-        p_dmg_add_pct:    { name: "5. 物傷附加 %",         base: 10,  isPct: true },
+        p_dmg_add_pct:    { name: "5. 物傷附加 %",         base: 10,  isPct: true, grip: { "1H": 6.8, shield: 3.4 } },
         pvp_debuff_pen:   { name: "6. PVP 負面狀態穿透",   base: 3.0, isPct: false },
         pvp_debuff_boost: { name: "7. PVP 負面狀態增強",   base: 3.0, isPct: false },
-        m_dmg_add_pct:    { name: "8. 魔傷附加 %",         base: 10,  isPct: true }
+        m_dmg_add_pct:    { name: "8. 魔傷附加 %",         base: 10,  isPct: true, grip: { "1H": 6.8, shield: 3.4 } }
       }
     },
     rachel: {

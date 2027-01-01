@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=10" />
+    <link rel="stylesheet" href="css/style.css?v=12" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -204,7 +204,7 @@
               class="db-subtab-btn active"
               onclick="switchDbCategory('weapon', this)"
             >
-              ⚔️ 武器附魔庫 (雙手/單手/盾三軌並列)
+              ⚔️ 武器附魔庫 (雙手/單手/盾/短劍四軌並列)
             </button>
             <button
               class="db-subtab-btn"
@@ -266,12 +266,14 @@
             id="dbEditorNotice"
           ></p>
 
-          <table class="db-table">
-            <thead>
-              <tr id="dbTableHeaderRow"></tr>
-            </thead>
-            <tbody id="cityEditorTableBody"></tbody>
-          </table>
+          <div class="db-table-wrap">
+            <table class="db-table" id="dbEditorTable">
+              <thead>
+                <tr id="dbTableHeaderRow"></tr>
+              </thead>
+              <tbody id="cityEditorTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -666,23 +668,31 @@
       </div>
     </div>
 
-    <script src="js/database.js?v=11"></script>
+    <script src="js/database.js?v=12"></script>
     <script src="js/storage.js?v=10"></script>
-    <script src="js/enchant.js?v=10"></script>
+    <script src="js/enchant.js?v=12"></script>
     <script src="js/data/equip_suits.js?v=1"></script>
+    <script src="js/data/equip_suit_bonus.js?v=1"></script>
     <script src="js/data/equip_white.js?v=1"></script>
     <script src="js/data/equip_blue.js?v=1"></script>
     <script src="js/data/equip_purple.js?v=1"></script>
     <script src="js/data/equip_gold.js?v=1"></script>
     <script src="js/equip_db.js?v=13"></script>
-    <script src="js/equip.js?v=12"></script>
+    <script src="js/equip.js?v=14"></script>
     <script src="js/stats.js?v=10"></script>
-    <script src="js/main.js?v=10"></script>
+    <script src="js/main.js?v=12"></script>
     <script>
       (function () {
         let lastHeight = 0;
         function notifyParentHeight() {
-          const h = Math.ceil(document.body.offsetHeight);
+          if (window.parent === window) return;
+          const cs = getComputedStyle(document.body);
+          const h =
+            Math.ceil(
+              document.body.getBoundingClientRect().height +
+                parseFloat(cs.marginTop) +
+                parseFloat(cs.marginBottom),
+            ) + 40;
           if (Math.abs(h - lastHeight) > 2) {
             lastHeight = h;
             window.parent.postMessage(
@@ -694,6 +704,7 @@
         if (window.ResizeObserver) {
           new ResizeObserver(notifyParentHeight).observe(document.body);
         }
+        window.addEventListener("resize", notifyParentHeight);
         window.addEventListener("load", notifyParentHeight);
       })();
     </script>
