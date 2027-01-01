@@ -321,6 +321,57 @@ function collectExtraDetailedStats() {
   return groups;
 }
 
+// 計算 6 維總屬性（含大祭司生戒 / 邪靈手套依最高與次高主屬動態 +X% / +Y%）
+function computeSixStatsWithDynamic(allocMap, st, enchBonus) {
+  const preStats = {};
+  const extFlats = {};
+  const basePcts = {};
+  STAT_META.forEach((m) => {
+    const k = m.key;
+    const allocVal = Math.max(1, parseInt(allocMap[k]) || 1);
+    const extFlat = (parseFloat(st.jobBonus[k]) || 0) + (parseFloat(st.otherBonus[k]) || 0) + (enchBonus.flat[k] || 0);
+    const pctSum = (enchBonus.pct[k] || 0) + (parseFloat(st.otherPctBonus[k]) || 0);
+    extFlats[k] = extFlat;
+    basePcts[k] = pctSum;
+    preStats[k] = Math.floor((allocVal + extFlat) * (1 + pctSum / 100));
+  });
+
+  const orderIdx = {};
+  STAT_META.forEach((m, idx) => {
+    orderIdx[m.key] = idx;
+  });
+  const ranked = STAT_META.map((m) => m.key).sort((a, b) => preStats[b] - preStats[a] || orderIdx[a] - orderIdx[b]);
+  const top1Key = ranked[0];
+  const top2Key = ranked[1];
+
+  const includeEquip = st.includeEquips !== false;
+  const dynList =
+    includeEquip && typeof latestEquipDynamicTopStats !== "undefined" && Array.isArray(latestEquipDynamicTopStats)
+      ? latestEquipDynamicTopStats
+      : [];
+
+  let top1PctTotal = 0;
+  let top2PctTotal = 0;
+  dynList.forEach((d) => {
+    if (Number.isFinite(d.top1Pct)) top1PctTotal += d.top1Pct;
+    if (Number.isFinite(d.top2Pct)) top2PctTotal += d.top2Pct;
+  });
+
+  const dynPctByKey = { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 };
+  if (top1PctTotal !== 0) dynPctByKey[top1Key] += top1PctTotal;
+  if (top2PctTotal !== 0) dynPctByKey[top2Key] += top2PctTotal;
+
+  const stats = {};
+  STAT_META.forEach((m) => {
+    const k = m.key;
+    const allocVal = Math.max(1, parseInt(allocMap[k]) || 1);
+    const finalPct = basePcts[k] + dynPctByKey[k];
+    stats[k] = Math.floor((allocVal + extFlats[k]) * (1 + finalPct / 100));
+  });
+
+  return { stats, dynPctByKey, top1Key, top2Key, top1PctTotal, top2PctTotal };
+}
+
 function computeCapabilitySnapshot(statValues, includeExternal) {
   const baseLv = parseInt(playerProfile.baseLv) || 170;
   const jobInfo = getActiveJobInfo();
@@ -507,10 +558,21 @@ function renderStatAllocRows() {
   let html = "";
   let isOverCap = false;
 
+  const confirmedAllocMap = {};
+  const previewAllocMap = {};
   STAT_META.forEach((m) => {
     const allocVal = parseInt(st.alloc[m.key]) || 1;
     const pendVal = parseInt(pendingStatAlloc[m.key]) || 0;
-    const previewVal = Math.max(1, allocVal + pendVal);
+    confirmedAllocMap[m.key] = allocVal;
+    previewAllocMap[m.key] = Math.max(1, allocVal + pendVal);
+  });
+  const confirmedCalc = computeSixStatsWithDynamic(confirmedAllocMap, st, enchBonus);
+  const previewCalc = computeSixStatsWithDynamic(previewAllocMap, st, enchBonus);
+
+  STAT_META.forEach((m) => {
+    const allocVal = confirmedAllocMap[m.key];
+    const pendVal = parseInt(pendingStatAlloc[m.key]) || 0;
+    const previewVal = previewAllocMap[m.key];
 
     if (isLevelMode && previewVal > singleCap) isOverCap = true;
 
@@ -519,13 +581,8 @@ function renderStatAllocRows() {
     const canAdd1 = !isLevelMode || (!atCap && ptsStatus.remaining >= nextCost);
     const canSub1 = previewVal > 1;
 
-    const jobVal = parseFloat(st.jobBonus[m.key]) || 0;
-    const otherVal = parseFloat(st.otherBonus[m.key]) || 0;
-    const enchFlat = enchBonus.flat[m.key] || 0;
-    const totalPct = (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
-
-    const confirmedAll = Math.floor((allocVal + jobVal + otherVal + enchFlat) * (1 + totalPct / 100));
-    const previewAll = Math.floor((previewVal + jobVal + otherVal + enchFlat) * (1 + totalPct / 100));
+    const confirmedAll = confirmedCalc.stats[m.key];
+    const previewAll = previewCalc.stats[m.key];
     const allDelta = previewAll - confirmedAll;
 
     const isPrimary = m.key === primaryStat;
@@ -608,6 +665,7 @@ function renderJobBonusCard() {
   const st = playerProfile.stats;
   const enchBonus = getEnchantBonusForStats();
   const order = ["str", "agi", "vit", "int", "dex", "luk"];
+  const dynCalc = computeSixStatsWithDynamic(st.alloc, st, enchBonus);
 
   grid.innerHTML = order
     .map((key) => {
@@ -615,7 +673,7 @@ function renderJobBonusCard() {
       const jobVal = parseFloat(st.jobBonus[key]) || 0;
       const otherVal = parseFloat(st.otherBonus[key]) || 0;
       const enchFlat = enchBonus.flat[key] || 0;
-      const totalPct = (enchBonus.pct[key] || 0) + (parseFloat(st.otherPctBonus[key]) || 0);
+      const totalPct = (enchBonus.pct[key] || 0) + (parseFloat(st.otherPctBonus[key]) || 0) + (dynCalc.dynPctByKey[key] || 0);
 
       return `
         <div class="job-bonus-row">
@@ -854,24 +912,24 @@ function updateStatsCalculations() {
     }
   }
 
-  const confirmedStats = {};
-  const previewStats = {};
+  const confirmedAllocMap = {};
+  const previewAllocMap = {};
   STAT_META.forEach((m) => {
     const baseAlloc = parseInt(st.alloc[m.key]) || 1;
     const pend = parseInt(pendingStatAlloc[m.key]) || 0;
-    const previewAlloc = Math.max(1, baseAlloc + pend);
-
-    const extFlat = (parseFloat(st.jobBonus[m.key]) || 0) + (parseFloat(st.otherBonus[m.key]) || 0) + (enchBonus.flat[m.key] || 0);
-    const pctSum = (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
-
-    confirmedStats[m.key] = Math.floor((baseAlloc + extFlat) * (1 + pctSum / 100));
-    previewStats[m.key] = Math.floor((previewAlloc + extFlat) * (1 + pctSum / 100));
+    confirmedAllocMap[m.key] = baseAlloc;
+    previewAllocMap[m.key] = Math.max(1, baseAlloc + pend);
   });
+
+  const confirmedCalc = computeSixStatsWithDynamic(confirmedAllocMap, st, enchBonus);
+  const previewCalc = computeSixStatsWithDynamic(previewAllocMap, st, enchBonus);
+  const confirmedStats = confirmedCalc.stats;
+  const previewStats = previewCalc.stats;
 
   const confirmedSnap = computeCapabilitySnapshot(confirmedStats, true);
   const previewSnap = computeCapabilitySnapshot(previewStats, true);
 
-  renderStatsSummaryPanels(confirmedSnap, previewSnap, jobInfo, confirmedStats, previewStats);
+  renderStatsSummaryPanels(confirmedSnap, previewSnap, jobInfo, confirmedStats, previewStats, confirmedCalc);
 }
 
 function onBaseOffsetInput(snapKey, newOffsetVal) {
@@ -883,13 +941,7 @@ function onBaseOffsetInput(snapKey, newOffsetVal) {
 function onCalibrateInput(snapKey, targetGameVal) {
   const st = playerProfile.stats;
   const enchBonus = getEnchantBonusForStats();
-  const baseStats = {};
-  STAT_META.forEach((m) => {
-    const baseAlloc = parseInt(st.alloc[m.key]) || 1;
-    const extFlat = (parseFloat(st.jobBonus[m.key]) || 0) + (parseFloat(st.otherBonus[m.key]) || 0) + (enchBonus.flat[m.key] || 0);
-    const pctSum = (enchBonus.pct[m.key] || 0) + (parseFloat(st.otherPctBonus[m.key]) || 0);
-    baseStats[m.key] = Math.floor((baseAlloc + extFlat) * (1 + pctSum / 100));
-  });
+  const baseStats = computeSixStatsWithDynamic(st.alloc, st, enchBonus).stats;
 
   const prevOff = st.baseOffsets[snapKey] || 0;
   st.baseOffsets[snapKey] = 0;
@@ -912,7 +964,7 @@ function resetBaseOffsets() {
   showToast("🔄 已歸零所有基底值！");
 }
 
-function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStats) {
+function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStats, dynMeta) {
   const baseBox = document.getElementById("statsBaseSummaryContent");
   const detailBox = document.getElementById("statsDetailSummaryContent");
   if (!baseBox || !detailBox) return;
@@ -1055,6 +1107,33 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
   const spRegenLabel = Math.abs(base.spRegenPct - 1) > 1e-4 ? `SP 恢復 (${base.spRegenPct.toFixed(1)}% MaxSP)` : "SP 恢復 (1% MaxSP)";
 
   const includeEquip = playerProfile.stats.includeEquips !== false;
+  const top1Short = dynMeta && dynMeta.top1Key ? (STAT_META.find((m) => m.key === dynMeta.top1Key)?.short || "") : "";
+  const top2Short = dynMeta && dynMeta.top2Key ? (STAT_META.find((m) => m.key === dynMeta.top2Key)?.short || "") : "";
+
+  const activeSuits =
+    includeEquip && typeof latestEquipActiveSuits !== "undefined" && Array.isArray(latestEquipActiveSuits) ? latestEquipActiveSuits : [];
+  const suitsSectionHtml =
+    activeSuits.length > 0
+      ? `
+      <div class="stat-section">
+        <div class="stat-section-title">套裝觸發效果</div>
+        ${activeSuits
+          .map((su) => {
+            const tag = su.hasPanelBonus
+              ? `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 常駐已計入</span>`
+              : su.hasSuitBonusRule
+                ? `<span style="color:var(--text-sub);">（未計入面板）</span>`
+                : `<span style="color:var(--text-sub);">（觸發型）</span>`;
+            return `
+          <div class="eq-set-item is-active" style="margin-bottom:6px;">
+            <div><strong>${escapeStatsHtml(su.name)}${su.rarTag ? ` (${escapeStatsHtml(su.rarTag)})` : ""}</strong> <small style="color:var(--text-sub);">[${su.tierCount}件${su.skill ? " · " + escapeStatsHtml(su.skill) : ""} · 吃改${su.ascendLv}]</small>${tag}</div>
+            <div class="eq-set-desc" style="margin-top:3px;">${su.descHtml}</div>
+          </div>`;
+          })
+          .join("")}
+      </div>`
+      : "";
+
   const activeExclusives =
     includeEquip && typeof latestEquipExclusives !== "undefined" && Array.isArray(latestEquipExclusives) ? latestEquipExclusives : [];
   const exclusiveSectionHtml =
@@ -1064,17 +1143,24 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
         <div class="stat-section-title">裝備專屬效果（實戰參考）</div>
         ${activeExclusives
           .map((ex) => {
-            const tag = ex.hasPassive
-              ? `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 常駐已計入</span>`
-              : ex.skippedDuplicate
-                ? `<span style="color:var(--text-sub);">（同裝備僅生效 1 件）</span>`
-                : ex.skippedSlotOnly
-                  ? `<span style="color:var(--text-sub);">（僅主手生效）</span>`
-                  : ex.minRefineHint != null
-                    ? `<span style="color:var(--text-sub);">（精煉 +${ex.minRefineHint} 起計入）</span>`
-                    : `<span style="color:var(--text-sub);">（觸發型）</span>`;
+            let tag = `<span style="color:var(--text-sub);">（觸發型）</span>`;
+            if (ex.hasDynamic && Array.isArray(ex.dynamicTopStats) && ex.dynamicTopStats.length > 0) {
+              const d = ex.dynamicTopStats[0];
+              const targetHint = top1Short && top2Short ? ` ${top1Short}+${d.top1Pct}%/${top2Short}+${d.top2Pct}%` : "";
+              tag = `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 動態計入${targetHint}</span>`;
+            } else if (ex.hasPassive) {
+              tag = `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 常駐已計入</span>`;
+            } else if (ex.disabledByToggle) {
+              tag = `<span style="color:var(--text-sub);">（未計入面板）</span>`;
+            } else if (ex.skippedDuplicate) {
+              tag = `<span style="color:var(--text-sub);">（同裝備僅生效 1 件）</span>`;
+            } else if (ex.skippedSlotOnly) {
+              tag = `<span style="color:var(--text-sub);">（僅主手生效）</span>`;
+            } else if (ex.minRefineHint != null) {
+              tag = `<span style="color:var(--text-sub);">（精煉 +${ex.minRefineHint} 起計入）</span>`;
+            }
             return `
-          <div class="eq-set-item ${ex.hasPassive ? "is-active" : ""}" style="margin-bottom:6px;">
+          <div class="eq-set-item ${ex.hasPassive || ex.hasDynamic ? "is-active" : ""}" style="margin-bottom:6px;">
             <div><strong>${escapeStatsHtml(ex.name)}</strong> <small style="color:var(--text-sub);">(改${ex.ascendLv})</small>${tag}</div>
             <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(ex.text).replace(/\n/g, "<br>")}</div>
           </div>`;
@@ -1185,6 +1271,7 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     ${renderExtraSection("PVP 對戰特化", extraGroups.pvp, "highlight")}
     ${renderExtraSection("元素 / 體型 / 種族特化", extraGroups.elemRaceSize, "green")}
     ${renderExtraSection("其他 / 自訂詞條", extraGroups.custom)}
+    ${suitsSectionHtml}
     ${exclusiveSectionHtml}
   `;
 }

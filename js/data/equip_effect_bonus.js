@@ -1,7 +1,7 @@
 /**
  * ROX 金裝專屬常駐數值規則表（獨立資源檔，可直接手動新增/編修）
  * 基準遊戲版本：4.3.2.261211.1 | 更新日期：2026-12-11
- * 收錄常駐型專屬規則裝備數：87 件（涵蓋精煉階梯、奇數改良等級與靜態屬性常駐加成）
+ * 收錄常駐型專屬規則裝備數：89 件（涵蓋精煉階梯、奇數改良等級與靜態屬性常駐加成）
  * 規則格式：itemId -> { default | 改良階級: [ { stats?, minRefine?, maxRefine?, perRefine?, unique?, slotOnly? } ] }
  * 條件觸發／疊層型專屬（如神話龍紋巨劍、受傷的心）不收錄於此，僅於介面顯示全文供實戰參考。
  */
@@ -78,6 +78,8 @@ const EQUIP_EFFECT_BONUS = {
   "eq_3101484": {"12":[{"stats":{"race_brute":15,"race_red_brute":15}}],"13":[{"stats":{"race_brute":19,"race_red_brute":19}}],"14":[{"stats":{"race_brute":23,"race_red_brute":23}}],"15":[{"stats":{"race_brute":27,"race_red_brute":27}}]},
   "eq_3101485": {"12":[{"stats":{"race_demon":15,"race_red_demon":15}}],"13":[{"stats":{"race_demon":19,"race_red_demon":19}}],"14":[{"stats":{"race_demon":23,"race_red_demon":23}}],"15":[{"stats":{"race_demon":27,"race_red_demon":27}}]},
   "eq_3101486": {"12":[{"stats":{"race_human":15,"race_red_human":15}}],"13":[{"stats":{"race_human":19,"race_red_human":19}}],"14":[{"stats":{"race_human":23,"race_red_human":23}}],"15":[{"stats":{"race_human":27,"race_red_human":27}}]},
+  "eq_3101893": {"8":[{"dynamicTopStats":[6,2],"unique":true}],"9":[{"dynamicTopStats":[8,3],"unique":true}],"10":[{"dynamicTopStats":[10,4],"unique":true}],"11":[{"dynamicTopStats":[12,5],"unique":true}],"12":[{"dynamicTopStats":[14,6],"unique":true}],"13":[{"dynamicTopStats":[16,7],"unique":true}],"14":[{"dynamicTopStats":[18,8],"unique":true}],"15":[{"dynamicTopStats":[20,9],"unique":true}]},
+  "eq_3101894": {"8":[{"dynamicTopStats":[6,2],"unique":true}],"9":[{"dynamicTopStats":[8,3],"unique":true}],"10":[{"dynamicTopStats":[10,4],"unique":true}],"11":[{"dynamicTopStats":[12,5],"unique":true}],"12":[{"dynamicTopStats":[14,6],"unique":true}],"13":[{"dynamicTopStats":[16,7],"unique":true}],"14":[{"dynamicTopStats":[18,8],"unique":true}],"15":[{"dynamicTopStats":[20,9],"unique":true}]},
   "eq_3101923": {"8":[{"stats":{"vit_pct":16},"unique":true}],"9":[{"stats":{"vit_pct":22.5},"unique":true}],"10":[{"stats":{"vit_pct":29},"unique":true}],"11":[{"stats":{"vit_pct":35.5},"unique":true}],"12":[{"stats":{"vit_pct":42},"unique":true}],"13":[{"stats":{"vit_pct":48.5},"unique":true}],"14":[{"stats":{"vit_pct":55},"unique":true}],"15":[{"stats":{"vit_pct":61.5},"unique":true}]},
   "eq_3101924": {"8":[{"stats":{"vit_pct":16},"unique":true}],"9":[{"stats":{"vit_pct":22.5},"unique":true}],"10":[{"stats":{"vit_pct":29},"unique":true}],"11":[{"stats":{"vit_pct":35.5},"unique":true}],"12":[{"stats":{"vit_pct":42},"unique":true}],"13":[{"stats":{"vit_pct":48.5},"unique":true}],"14":[{"stats":{"vit_pct":55},"unique":true}],"15":[{"stats":{"vit_pct":61.5},"unique":true}]},
   "eq_3101925": {"8":[{"stats":{"vit_pct":16},"unique":true}],"9":[{"stats":{"vit_pct":22.5},"unique":true}],"10":[{"stats":{"vit_pct":29},"unique":true}],"11":[{"stats":{"vit_pct":35.5},"unique":true}],"12":[{"stats":{"vit_pct":42},"unique":true}],"13":[{"stats":{"vit_pct":48.5},"unique":true}],"14":[{"stats":{"vit_pct":55},"unique":true}],"15":[{"stats":{"vit_pct":61.5},"unique":true}]},
