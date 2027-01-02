@@ -297,6 +297,16 @@ function getEnchantBonusForStats() {
 
 const EXTRA_STAT_LABEL_MAP = {
   all_race_dmg: { label: "對所有種族增傷 %", isPct: true },
+  res_neutral: { label: "無屬性抵抗 %", isPct: true },
+  res_fire: { label: "火屬性抵抗 %", isPct: true },
+  res_water: { label: "水屬性抵抗 %", isPct: true },
+  res_wind: { label: "風屬性抵抗 %", isPct: true },
+  res_earth: { label: "地屬性抵抗 %", isPct: true },
+  res_poison: { label: "毒屬性抵抗 %", isPct: true },
+  res_holy: { label: "聖屬性抵抗 %", isPct: true },
+  res_dark: { label: "暗屬性抵抗 %", isPct: true },
+  res_ghost: { label: "念屬性抵抗 %", isPct: true },
+  res_undead: { label: "不死屬性抵抗 %", isPct: true },
   size_large: { label: "大體型增傷 %", isPct: true },
   size_medium: { label: "中體型增傷 %", isPct: true },
   size_small: { label: "小體型增傷 %", isPct: true },

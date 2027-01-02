@@ -2729,3 +2729,634 @@ button.btn-success {
     grid-template-columns: 1fr;
   }
 }
+
+/* Phase 4B: 寵物與精靈擴充樣式 */
+.growth-slot-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.growth-slot-inline .growth-ach-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.growth-star-select {
+  width: 72px;
+  flex-shrink: 0;
+  min-height: 36px;
+  background: var(--bg-main, #0d1117);
+  color: var(--accent-gold);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.growth-awk-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-sub);
+  border: 1px solid var(--border-color);
+}
+
+.growth-awk-badge.is-on {
+  background: rgba(240, 185, 11, 0.18);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.growth-bond-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.growth-bond-pill {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.growth-bond-pill.is-active {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.growth-bond-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.growth-bond-pill.is-active .growth-bond-top span {
+  color: #34d399;
+  font-weight: 700;
+}
+
+.growth-bond-desc {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.growth-bond-pill.is-active .growth-bond-desc {
+  color: var(--text-main);
+}
+
+.growth-season-block {
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.growth-season-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-weight: 600;
+}
+
+.growth-season-input {
+  width: 96px;
+  min-height: 30px;
+  background: var(--bg-main, #0d1117);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .growth-bond-grid {
+    grid-template-columns: 1fr;
+  }
+  .growth-star-select,
+  .growth-ach-select,
+  .growth-season-input {
+    min-height: 40px;
+  }
+}
+
+/* Phase 4B 強化：成對屬性網格、灰/金羈絆、精靈星級質變 */
+.growth-ach-card.is-main-span {
+  grid-column: 1 / -1;
+}
+
+.growth-pair-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.growth-pair-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.growth-pair-empty {
+  display: block;
+}
+
+.growth-mastery-subhead {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.growth-bond-pill.is-inactive {
+  opacity: 0.62;
+  background: rgba(255, 255, 255, 0.02);
+  border-color: var(--border-color);
+}
+
+.growth-bond-pill.is-inactive .growth-bond-top strong,
+.growth-bond-pill.is-inactive .growth-bond-top span,
+.growth-bond-pill.is-inactive .growth-bond-desc {
+  color: var(--text-sub);
+}
+
+.growth-bond-pill.is-active-gold {
+  border-color: var(--accent-gold);
+  background: rgba(240, 185, 11, 0.14);
+}
+
+.growth-bond-pill.is-active-gold .growth-bond-top strong,
+.growth-bond-pill.is-active-gold .growth-bond-top span {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.growth-bond-pill.is-active-gold .growth-bond-desc {
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.growth-star-effects {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.growth-star-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.growth-star-line.is-locked {
+  color: var(--text-sub);
+  opacity: 0.58;
+}
+
+.growth-star-line.is-unlocked {
+  color: var(--text-main);
+}
+
+.growth-star-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-star-tag.is-unlocked {
+  background: rgba(52, 211, 153, 0.18);
+  color: #34d399;
+  font-weight: 700;
+}
+
+.growth-star-tag.is-unlocked.is-key {
+  background: rgba(240, 185, 11, 0.24);
+  color: var(--accent-gold);
+}
+
+@media (max-width: 600px) {
+  .growth-pair-row {
+    grid-template-columns: 1fr;
+  }
+  .growth-pair-empty {
+    display: none;
+  }
+}
+
+/* Phase 4B 神格詞綴套裝、金色限定徽章與搜尋輸入 */
+.growth-gold-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(240, 185, 11, 0.16);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.growth-inline-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.growth-search-input {
+  width: 100%;
+  min-height: 36px;
+  background: var(--bg-main, #0d1117);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.growth-search-input:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+}
+
+.growth-affix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.growth-div-affix-card {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.growth-div-affix-card.is-inactive {
+  opacity: 0.72;
+}
+
+.growth-div-affix-card.is-active-gold {
+  border-color: var(--accent-gold);
+  background: rgba(240, 185, 11, 0.1);
+}
+
+.growth-affix-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.growth-div-affix-card.is-active-gold .growth-affix-head strong {
+  color: var(--accent-gold);
+}
+
+.growth-diamond-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.growth-diamond {
+  font-size: 13px;
+  color: var(--text-sub);
+  opacity: 0.45;
+}
+
+.growth-diamond.is-lit {
+  color: var(--accent-gold);
+  opacity: 1;
+}
+
+.growth-diamond-sep {
+  width: 6px;
+  display: inline-block;
+}
+
+.growth-affix-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.growth-affix-cnt {
+  min-width: 28px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-affix-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.growth-affix-tier {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-sub);
+}
+
+.growth-affix-tier.is-on {
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.growth-tier-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-sub);
+}
+
+.growth-tier-badge.is-on {
+  background: rgba(240, 185, 11, 0.25);
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.card-picker-item.is-disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 760px) {
+  .growth-affix-grid {
+    grid-template-columns: 1fr;
+  }
+  .growth-search-input {
+    min-height: 40px;
+  }
+}
+
+/* 已啟用養成特效高亮激活樣式 */
+.growth-active-effect-card {
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(240, 185, 11, 0.55);
+  border-left: 3px solid var(--accent-gold);
+  background: linear-gradient(135deg, rgba(240, 185, 11, 0.14), rgba(240, 185, 11, 0.04));
+}
+
+.growth-active-effect-card.is-passive {
+  border-color: rgba(52, 211, 153, 0.55);
+  border-left-color: #34d399;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(52, 211, 153, 0.04));
+}
+
+.growth-active-effect-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.growth-active-effect-head strong {
+  font-size: 13px;
+  color: var(--accent-gold);
+}
+
+.growth-active-effect-card.is-passive .growth-active-effect-head strong {
+  color: #6ee7b7;
+}
+
+.growth-active-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(240, 185, 11, 0.24);
+  color: #fde68a;
+  border: 1px solid rgba(240, 185, 11, 0.5);
+  white-space: nowrap;
+}
+
+.growth-active-pill.is-passive {
+  background: rgba(52, 211, 153, 0.22);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
+.growth-active-effect-meta {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.growth-active-effect-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-main);
+  margin-top: 5px;
+}
+
+/* 8 顆金色神格配置卡與唯讀總覽 */
+.growth-div-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.growth-div-slot-card {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0.78;
+}
+
+.growth-div-slot-card.is-equipped {
+  opacity: 1;
+  border-color: rgba(240, 185, 11, 0.5);
+}
+
+.growth-div-slot-card.is-flash-on {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 1px rgba(240, 185, 11, 0.25);
+}
+
+.growth-div-slot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.growth-div-equip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.growth-div-slot-card.is-equipped .growth-div-equip-toggle strong {
+  color: var(--accent-gold);
+}
+
+.growth-div-slot-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.growth-div-base-line {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.growth-div-base-label {
+  color: var(--text-sub);
+}
+
+.growth-div-base-val {
+  color: #fde68a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-div-flash-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed var(--border-color);
+}
+
+.growth-div-flash-box.is-on {
+  background: rgba(240, 185, 11, 0.1);
+  border-style: solid;
+  border-color: rgba(240, 185, 11, 0.55);
+}
+
+.growth-div-subs-title {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.growth-div-subs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.growth-div-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.growth-div-sub-tag {
+  width: 32px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-div-sub-row .growth-ach-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.growth-div-unequipped-hint {
+  font-size: 11px;
+  color: var(--text-sub);
+  text-align: center;
+  padding: 6px 0 2px;
+}
+
+.growth-div-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.growth-div-overview-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+}
+
+.growth-div-ov-label {
+  color: var(--text-main);
+}
+
+.growth-div-ov-val {
+  color: #34d399;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .growth-div-slots-grid {
+    grid-template-columns: 1fr;
+  }
+  .growth-div-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .growth-div-overview-grid {
+    grid-template-columns: 1fr;
+  }
+  .growth-div-sub-row .growth-ach-select {
+    min-height: 38px;
+  }
+}
