@@ -289,7 +289,7 @@ function getFilteredCatalog(slotKey, rarity) {
   const rule = getCurrentEquipJobRule();
 
   const filtered = EQUIP_CATALOG.filter((item) => {
-    if (item.rarity !== rarity) return false;
+    if (rarity !== "all" && item.rarity !== rarity) return false;
 
     if (slotKey === "mainHand") {
       const wantSlot = handMode === "2H" ? "twoHand" : "mainHand";
@@ -813,6 +813,7 @@ function renderEquipSlotCard(m, eq, handMode, bestUniqueMap) {
 
       <div class="eq-item-select-row">
         <select onchange="onEquipItemChange('${m.key}', this.value)">${itemOpts}</select>
+        <button type="button" class="btn-sm eq-search-btn" onclick="openEquipPicker('${m.key}')">🔍 搜尋</button>
       </div>
 
       <div class="eq-levels-row">
@@ -1225,3 +1226,215 @@ window.addEventListener("load", function () {
     }
   }, 50);
 });
+
+
+// ==========================================
+// 裝備鍛造庫：搜尋與選取彈窗 (Equip Picker Modal)
+// ==========================================
+let equipPickerState = {
+  slotKey: null,
+  search: "",
+  rarity: "all", // "all" | "gold" | "purple" | "blue" | "white"
+  suitOnly: false,
+  exclOnly: false,
+};
+
+const EQUIP_RARITY_BADGE = {
+  gold: { label: "金裝", cls: "card-rar-gold" },
+  purple: { label: "紫裝", cls: "card-rar-purple" },
+  blue: { label: "藍裝", cls: "card-rar-blue" },
+  white: { label: "白裝", cls: "card-rar-white" },
+};
+
+function getEquipStatLabelByKey(k) {
+  if (typeof EQUIP_STAT_DEFS !== "undefined") {
+    const d = EQUIP_STAT_DEFS.find((x) => x.key === k);
+    if (d) return d.label;
+  }
+  return k;
+}
+
+function getEquipSuitDisplayName(setId) {
+  if (!setId) return "";
+  if (typeof EQUIP_SET_RULES !== "undefined" && EQUIP_SET_RULES[setId] && EQUIP_SET_RULES[setId].name) {
+    return EQUIP_SET_RULES[setId].name;
+  }
+  if (typeof EQUIP_SUITS_DATA !== "undefined" && EQUIP_SUITS_DATA[setId] && EQUIP_SUITS_DATA[setId].name) {
+    return EQUIP_SUITS_DATA[setId].name;
+  }
+  return "";
+}
+
+function openEquipPicker(slotKey) {
+  equipPickerState.slotKey = slotKey;
+  equipPickerState.search = "";
+  equipPickerState.rarity = "all";
+  equipPickerState.suitOnly = false;
+  equipPickerState.exclOnly = false;
+
+  const modal = document.getElementById("equipPickerModal");
+  if (!modal) return;
+  const meta = (typeof EQUIP_SLOT_META !== "undefined" ? EQUIP_SLOT_META : []).find((x) => x.key === slotKey);
+  const titleEl = document.getElementById("equipPickerTitle");
+  if (titleEl) {
+    titleEl.textContent = `搜尋裝備 — ${meta ? meta.label : slotKey}`;
+  }
+  const searchEl = document.getElementById("equipPickerSearch");
+  if (searchEl) searchEl.value = "";
+  const suitEl = document.getElementById("equipPickerSuitOnly");
+  if (suitEl) suitEl.checked = false;
+  const exclEl = document.getElementById("equipPickerExclOnly");
+  if (exclEl) exclEl.checked = false;
+
+  renderEquipPickerChips();
+  renderEquipPickerList();
+  modal.style.display = "flex";
+  if (document.body) document.body.style.overflow = "hidden";
+  if (searchEl && window.innerWidth > 760) {
+    setTimeout(() => searchEl.focus(), 30);
+  }
+}
+
+function closeEquipPicker() {
+  equipPickerState.slotKey = null;
+  const modal = document.getElementById("equipPickerModal");
+  if (modal) modal.style.display = "none";
+  if (document.body) document.body.style.overflow = "";
+}
+
+function onEquipPickerFilterChange(field, val) {
+  equipPickerState[field] = val;
+  renderEquipPickerList();
+}
+
+function renderEquipPickerChips() {
+  const box = document.getElementById("equipPickerRarityChips");
+  if (!box) return;
+  const rarities = [
+    { key: "all", label: "全部品質" },
+    { key: "gold", label: "金裝" },
+    { key: "purple", label: "紫裝" },
+    { key: "blue", label: "藍裝" },
+    { key: "white", label: "白裝" },
+  ];
+  box.innerHTML = rarities
+    .map(
+      (r) =>
+        `<button type="button" class="card-filter-chip ${equipPickerState.rarity === r.key ? "active" : ""}" onclick="onEquipPickerFilterChange('rarity','${r.key}');renderEquipPickerChips();">${r.label}</button>`
+    )
+    .join("");
+}
+
+function renderEquipPickerList() {
+  const listEl = document.getElementById("equipPickerList");
+  const countEl = document.getElementById("equipPickerCount");
+  if (!listEl || !equipPickerState.slotKey) return;
+
+  const eq = ensureEquipProfile();
+  const slotKey = equipPickerState.slotKey;
+  const curSlot = eq.slots[slotKey] || {};
+  const pool = getFilteredCatalog(slotKey, equipPickerState.rarity);
+  const kw = (equipPickerState.search || "").trim().toLowerCase();
+
+  const filtered = pool.filter((it) => {
+    if (equipPickerState.suitOnly && !it.setId) return false;
+    const exclText = getEquipExclusiveText(it, it.minAscend || 8) || "";
+    if (equipPickerState.exclOnly && !exclText) return false;
+    if (kw) {
+      const suitName = getEquipSuitDisplayName(it.setId);
+      const baseObj = it.baseByAscend
+        ? it.baseByAscend[it.minAscend || 8] || Object.values(it.baseByAscend)[0] || {}
+        : it.baseAtLv6 || it.base || {};
+      const statKeys = [
+        ...Object.keys(baseObj || {}),
+        ...Object.keys(it.passiveStats || {}),
+        ...(it.ref || []),
+      ];
+      const statLabels = statKeys.map((k) => getEquipStatLabelByKey(k)).join(" ");
+      const lvTag = it.lv ? `lv.${it.lv} ${it.lv}級` : "";
+      const ascTag = it.minAscend ? `改${it.minAscend}` : "";
+      const hay = `${it.name} ${lvTag} ${ascTag} ${suitName} ${statLabels} ${exclText}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  if (countEl) {
+    countEl.textContent = `符合 ${filtered.length} / ${pool.length} 件`;
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="card-empty-hint">找不到符合條件的裝備</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((it) => {
+      const rMeta = EQUIP_RARITY_BADGE[it.rarity] || EQUIP_RARITY_BADGE.white;
+      const isSelected = curSlot.itemId === it.id;
+      const tagParts = [];
+      if (it.lv > 1) tagParts.push(`Lv.${it.lv}`);
+      if (it.minAscend) tagParts.push(`改${it.minAscend}起`);
+      const subTxt = tagParts.join(" · ");
+
+      const baseObj = it.baseByAscend
+        ? it.baseByAscend[it.minAscend || 8] || Object.values(it.baseByAscend)[0] || {}
+        : it.baseAtLv6 || it.base || {};
+      const previewKeys = [
+        ...Object.entries(baseObj || {}).slice(0, 4),
+        ...Object.entries(it.passiveStats || {}).slice(0, 2),
+      ];
+      const pillsHtml = previewKeys
+        .map(([k, v]) => `<span class="card-stat-pill">${escapeEquipHtml(getEquipStatLabelByKey(k))} +${v}</span>`)
+        .join("");
+
+      const suitName = getEquipSuitDisplayName(it.setId);
+      const suitBadge = suitName ? `<span class="card-tag card-tag-suit">套裝：${escapeEquipHtml(suitName)}</span>` : "";
+      const exclText = getEquipExclusiveText(it, it.minAscend || 8) || "";
+      const exclHtml = exclText
+        ? `<div class="card-special-line">✨ ${escapeEquipHtml(exclText.replace(/\n/g, " ").slice(0, 95))}${exclText.length > 95 ? "…" : ""}</div>`
+        : "";
+
+      return `
+        <div class="card-picker-item ${isSelected ? "selected" : ""}" data-equip-id="${escapeEquipHtml(it.id)}" onclick="selectEquipFromPicker(this.dataset.equipId)">
+          <div class="card-picker-item-head">
+            <div class="card-picker-item-title">
+              <span class="card-badge ${rMeta.cls}">${rMeta.label}</span>
+              <strong>${escapeEquipHtml(it.name)}</strong>
+            </div>
+            <span class="card-picker-sub">${escapeEquipHtml(subTxt)}</span>
+          </div>
+          <div class="card-stat-pills">${pillsHtml}${suitBadge}</div>
+          ${exclHtml}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function selectEquipFromPicker(itemId) {
+  const slotKey = equipPickerState.slotKey;
+  if (!slotKey || !itemId) return;
+  const item = getCatalogItem(itemId);
+  if (!item) return;
+
+  const eq = ensureEquipProfile();
+  const s = eq.slots[slotKey];
+  if (!s) return;
+
+  s.rarity = item.rarity;
+  s.itemId = item.id;
+  applyCatalogDefaultsToSlot(slotKey, true);
+  closeEquipPicker();
+  if (typeof saveProfile === "function") saveProfile();
+  renderEquipUI();
+  if (typeof renderStatsUI === "function") renderStatsUI();
+}
+
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && equipPickerState.slotKey) {
+      closeEquipPicker();
+    }
+  });
+}

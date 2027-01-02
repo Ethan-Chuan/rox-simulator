@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=19" />
+    <link rel="stylesheet" href="css/style.css?v=20" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -675,6 +675,55 @@
             <div id="equipSummaryContent"></div>
           </aside>
         </div>
+
+        <!-- 裝備搜尋與選取彈窗 -->
+        <div
+          id="equipPickerModal"
+          class="card-modal-backdrop"
+          style="display: none"
+          onclick="if(event.target===this)closeEquipPicker()"
+        >
+          <div class="card-modal-box">
+            <div class="card-modal-header">
+              <strong id="equipPickerTitle">搜尋裝備</strong>
+              <button type="button" class="btn-sm" onclick="closeEquipPicker()">
+                ✕ 關閉
+              </button>
+            </div>
+            <div class="card-modal-filters">
+              <input
+                id="equipPickerSearch"
+                type="text"
+                class="card-search-input"
+                placeholder="搜尋裝備名稱、等級、套裝、屬性或專屬效果（如：神話龍紋、大祭司、穿透、110）"
+                oninput="onEquipPickerFilterChange('search', this.value)"
+              />
+              <div class="card-filter-row card-filter-row-between">
+                <div id="equipPickerRarityChips" class="card-chip-group"></div>
+                <div class="card-filter-right">
+                  <label class="card-inline-toggle">
+                    <input
+                      id="equipPickerSuitOnly"
+                      type="checkbox"
+                      onchange="onEquipPickerFilterChange('suitOnly', this.checked)"
+                    />
+                    有套裝
+                  </label>
+                  <label class="card-inline-toggle">
+                    <input
+                      id="equipPickerExclOnly"
+                      type="checkbox"
+                      onchange="onEquipPickerFilterChange('exclOnly', this.checked)"
+                    />
+                    有專屬
+                  </label>
+                  <span id="equipPickerCount" class="card-picker-count"></span>
+                </div>
+              </div>
+            </div>
+            <div id="equipPickerList" class="card-picker-list"></div>
+          </div>
+        </div>
       </div>
 
       <!-- 其餘尚未實作的頁面 -->
@@ -698,7 +747,7 @@
     <script src="js/data/equip_effects.js?v=1"></script>
     <script src="js/data/equip_effect_bonus.js?v=2"></script>
     <script src="js/equip_db.js?v=13"></script>
-    <script src="js/equip.js?v=19"></script>
+    <script src="js/equip.js?v=20"></script>
     <script src="js/data/cards_normal.js?v=1"></script>
     <script src="js/data/cards_boss.js?v=1"></script>
     <script src="js/data/cards_event.js?v=2"></script>
