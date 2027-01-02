@@ -45,6 +45,9 @@ function switchTab(tabId, btnEl) {
   if (tabId === "tabGrowth" && typeof renderGrowthUI === "function") {
     renderGrowthUI();
   }
+  if (tabId === "tabJobShadow" && typeof renderJobShadowUI === "function") {
+    renderJobShadowUI();
+  }
   if (tabId === "tabStats" && typeof renderStatsUI === "function") {
     renderStatsUI();
   }
@@ -81,6 +84,7 @@ function onProfileHeaderChange() {
   if (typeof updateCalculations === "function") updateCalculations();
   if (typeof renderEquipUI === "function") renderEquipUI();
   if (typeof renderCardsUI === "function") renderCardsUI();
+  if (typeof renderJobShadowUI === "function") renderJobShadowUI();
   if (typeof renderStatsUI === "function") renderStatsUI();
   saveProfile();
 }
@@ -145,6 +149,9 @@ function applyProfileToUI() {
   }
   if (typeof renderGrowthUI === "function") {
     renderGrowthUI();
+  }
+  if (typeof renderJobShadowUI === "function") {
+    renderJobShadowUI();
   }
   if (typeof renderStatsUI === "function") {
     renderStatsUI();

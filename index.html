@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=26" />
+    <link rel="stylesheet" href="css/style.css?v=27" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -81,6 +81,9 @@
       </button>
       <button class="tab-btn" onclick="switchTab('tabGrowth', this)">
         ✨ 養成系統
+      </button>
+      <button class="tab-btn" onclick="switchTab('tabJobShadow', this)">
+        ⚔️ 職業技能與影裝
       </button>
       <button class="tab-btn" onclick="switchTab('tabBoss', this)">
         👑 王房 DPS 實測
@@ -390,6 +393,24 @@
                   onchange="onStatSettingChange()"
                 />
                 計入養成系統
+              </label>
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  margin-left: 8px;
+                  font-size: 12px;
+                  cursor: pointer;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="statIncludeJobShadowCheck"
+                  checked
+                  onchange="onStatSettingChange()"
+                />
+                計入職業與影裝
               </label>
               <button
                 onclick="resetStatAlloc()"
@@ -752,13 +773,14 @@
         <div class="placeholder-card"><h3>🃏 卡片套卡 (Phase 3)</h3></div>
       </div>
       <div id="tabGrowth" class="tab-pane"></div>
+      <div id="tabJobShadow" class="tab-pane"></div>
       <div id="tabBoss" class="tab-pane">
         <div class="placeholder-card"><h3>👑 王房 DPS 實測</h3></div>
       </div>
     </div>
 
     <script src="js/database.js?v=12"></script>
-    <script src="js/storage.js?v=14"></script>
+    <script src="js/storage.js?v=15"></script>
     <script src="js/enchant.js?v=13"></script>
     <script src="js/data/equip_suits.js?v=1"></script>
     <script src="js/data/equip_suit_bonus.js?v=1"></script>
@@ -784,8 +806,10 @@
     <script src="js/data/fairies.js?v=2"></script>
     <script src="js/growth_pet_fairy.js?v=4"></script>
     <script src="js/growth.js?v=5"></script>
-    <script src="js/stats.js?v=19"></script>
-    <script src="js/main.js?v=14"></script>
+    <script src="js/data/jobs_index.js?v=1"></script>
+    <script src="js/stats.js?v=20"></script>
+    <script src="js/job_shadow.js?v=1"></script>
+    <script src="js/main.js?v=15"></script>
     <script>
       (function () {
         let lastHeight = 0;

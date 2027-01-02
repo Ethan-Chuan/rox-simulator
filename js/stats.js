@@ -310,6 +310,9 @@ const EXTRA_STAT_LABEL_MAP = {
   size_large: { label: "大體型增傷 %", isPct: true },
   size_medium: { label: "中體型增傷 %", isPct: true },
   size_small: { label: "小體型增傷 %", isPct: true },
+  size_red_large: { label: "受大體型減傷 %", isPct: true },
+  size_red_medium: { label: "受中體型減傷 %", isPct: true },
+  size_red_small: { label: "受小體型減傷 %", isPct: true },
   race_angel: { label: "對天使系增傷 %", isPct: true },
   race_demon: { label: "對惡魔系增傷 %", isPct: true },
   race_formless: { label: "對無形系增傷 %", isPct: true },
@@ -632,6 +635,7 @@ function renderStatsUI() {
   const incEqEl = document.getElementById("statIncludeEquipsCheck");
   const incCardEl = document.getElementById("statIncludeCardsCheck");
   const incGrowthEl = document.getElementById("statIncludeGrowthCheck");
+  const incJobShadowEl = document.getElementById("statIncludeJobShadowCheck");
   if (modeEl) modeEl.value = st.mode;
   if (extraEl) extraEl.value = st.extraStatPts;
   if (overrideEl) overrideEl.value = st.atkStatOverride;
@@ -639,6 +643,7 @@ function renderStatsUI() {
   if (incEqEl) incEqEl.checked = st.includeEquips !== false;
   if (incCardEl) incCardEl.checked = st.includeCards !== false;
   if (incGrowthEl) incGrowthEl.checked = st.includeGrowth !== false;
+  if (incJobShadowEl) incJobShadowEl.checked = st.includeJobShadow !== false;
 
   renderStatAllocRows();
   renderJobBonusCard();
@@ -884,6 +889,8 @@ function onStatSettingChange() {
   if (incCardEl) st.includeCards = incCardEl.checked;
   const incGrowthEl = document.getElementById("statIncludeGrowthCheck");
   if (incGrowthEl) st.includeGrowth = incGrowthEl.checked;
+  const incJobShadowEl = document.getElementById("statIncludeJobShadowCheck");
+  if (incJobShadowEl) st.includeJobShadow = incJobShadowEl.checked;
   saveProfile();
   renderStatAllocRows();
   renderJobBonusCard();

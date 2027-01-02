@@ -3360,3 +3360,126 @@ button.btn-success {
     min-height: 38px;
   }
 }
+
+/* ========================================================
+ * Phase 5: 職業技能與影裝
+ * ======================================================== */
+.js-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.js-skill-card,
+.js-shadow-node-card {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.js-skill-card.is-learned {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.05);
+}
+
+.js-shadow-node-card.is-active {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.js-shadow-node-card.is-active-gold {
+  border-color: var(--accent-gold);
+  background: rgba(240, 185, 11, 0.09);
+}
+
+.js-shadow-node-card.is-locked {
+  opacity: 0.52;
+}
+
+.js-skill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.js-skill-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.js-skill-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.js-skill-lv-text {
+  min-width: 36px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.js-skill-meta {
+  font-size: 11px;
+  color: #38bdf8;
+  font-variant-numeric: tabular-nums;
+}
+
+.js-skill-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.js-preview-tag {
+  color: var(--text-sub);
+  font-size: 11px;
+}
+
+.js-shadow-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.js-shadow-link-box {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(240, 185, 11, 0.5);
+  background: rgba(240, 185, 11, 0.1);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.js-shadow-link-box strong {
+  display: block;
+  color: var(--accent-gold);
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  .js-skill-grid {
+    grid-template-columns: 1fr;
+  }
+  #tabJobShadow .control-group {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #tabJobShadow .control-group select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
