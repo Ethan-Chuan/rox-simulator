@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=20" />
+    <link rel="stylesheet" href="css/style.css?v=21" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -79,8 +79,11 @@
       <button class="tab-btn" onclick="switchTab('tabCards', this)">
         🃏 卡片套卡 (Phase 3)
       </button>
+      <button class="tab-btn" onclick="switchTab('tabGrowth', this)">
+        ✨ 養成系統
+      </button>
       <button class="tab-btn" onclick="switchTab('tabBoss', this)">
-        👑 王房 DPS 實測 (Phase 4)
+        👑 王房 DPS 實測
       </button>
     </div>
 
@@ -369,6 +372,24 @@
                   onchange="onStatSettingChange()"
                 />
                 計入卡片與覺醒
+              </label>
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  margin-left: 8px;
+                  font-size: 12px;
+                  cursor: pointer;
+                "
+              >
+                <input
+                  type="checkbox"
+                  id="statIncludeGrowthCheck"
+                  checked
+                  onchange="onStatSettingChange()"
+                />
+                計入養成系統
               </label>
               <button
                 onclick="resetStatAlloc()"
@@ -730,13 +751,14 @@
       <div id="tabCards" class="tab-pane">
         <div class="placeholder-card"><h3>🃏 卡片套卡 (Phase 3)</h3></div>
       </div>
+      <div id="tabGrowth" class="tab-pane"></div>
       <div id="tabBoss" class="tab-pane">
-        <div class="placeholder-card"><h3>👑 王房 DPS 實測 (Phase 4)</h3></div>
+        <div class="placeholder-card"><h3>👑 王房 DPS 實測</h3></div>
       </div>
     </div>
 
     <script src="js/database.js?v=12"></script>
-    <script src="js/storage.js?v=13"></script>
+    <script src="js/storage.js?v=14"></script>
     <script src="js/enchant.js?v=13"></script>
     <script src="js/data/equip_suits.js?v=1"></script>
     <script src="js/data/equip_suit_bonus.js?v=1"></script>
@@ -755,8 +777,12 @@
     <script src="js/data/card_awakening.js?v=1"></script>
     <script src="js/card_db.js?v=4"></script>
     <script src="js/cards.js?v=5"></script>
-    <script src="js/stats.js?v=17"></script>
-    <script src="js/main.js?v=13"></script>
+    <script src="js/data/guild_pray.js?v=1"></script>
+    <script src="js/data/battle_achievement.js?v=1"></script>
+    <script src="js/data/divinity.js?v=1"></script>
+    <script src="js/growth.js?v=1"></script>
+    <script src="js/stats.js?v=18"></script>
+    <script src="js/main.js?v=14"></script>
     <script>
       (function () {
         let lastHeight = 0;

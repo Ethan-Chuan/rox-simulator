@@ -42,6 +42,9 @@ function switchTab(tabId, btnEl) {
   if (tabId === "tabCards" && typeof renderCardsUI === "function") {
     renderCardsUI();
   }
+  if (tabId === "tabGrowth" && typeof renderGrowthUI === "function") {
+    renderGrowthUI();
+  }
   if (tabId === "tabStats" && typeof renderStatsUI === "function") {
     renderStatsUI();
   }
@@ -133,12 +136,15 @@ function applyProfileToUI() {
   renderEnchantSlots();
   updateCalculations();
 
-  // 4. 裝備鍛造庫、卡片系統與六維素質頁（先算裝備與卡片，再算六維）
+  // 4. 裝備鍛造庫、卡片系統、養成系統與六維素質頁（先算各養成來源，再算六維）
   if (typeof renderEquipUI === "function") {
     renderEquipUI();
   }
   if (typeof renderCardsUI === "function") {
     renderCardsUI();
+  }
+  if (typeof renderGrowthUI === "function") {
+    renderGrowthUI();
   }
   if (typeof renderStatsUI === "function") {
     renderStatsUI();
