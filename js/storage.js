@@ -11,6 +11,7 @@ function createDefaultStatsProfile() {
     includeEnchants: true,
     includeEquips: true,
     includeCards: true,
+    includeGrowth: true,
     alloc: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 },
     jobBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
     otherBonus: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
@@ -92,6 +93,9 @@ function ensureStatsProfile() {
   if (playerProfile.stats.includeCards === undefined) {
     playerProfile.stats.includeCards = true;
   }
+  if (playerProfile.stats.includeGrowth === undefined) {
+    playerProfile.stats.includeGrowth = true;
+  }
   ["alloc", "jobBonus", "otherBonus", "otherPctBonus"].forEach((group) => {
     playerProfile.stats[group] = Object.assign({}, def[group], playerProfile.stats[group] || {});
   });
@@ -170,6 +174,9 @@ function loadProfile() {
   if (typeof ensureCardsProfile === "function") {
     ensureCardsProfile();
   }
+  if (typeof ensureGrowthProfile === "function") {
+    ensureGrowthProfile();
+  }
   applyProfileToUI();
 }
 
@@ -213,6 +220,9 @@ function importJsonFile(e) {
       if (typeof ensureCardsProfile === "function") {
         ensureCardsProfile();
       }
+      if (typeof ensureGrowthProfile === "function") {
+        ensureGrowthProfile();
+      }
       applyProfileToUI();
       saveProfile();
       triggerFlashEffect();
@@ -243,6 +253,10 @@ function resetDefaults() {
     delete playerProfile.cards;
     if (typeof ensureCardsProfile === "function") {
       ensureCardsProfile();
+    }
+    delete playerProfile.growth;
+    if (typeof ensureGrowthProfile === "function") {
+      ensureGrowthProfile();
     }
     initDefaultEnchants();
     applyProfileToUI();

@@ -99,27 +99,122 @@ function getStatPointsStatus() {
   };
 }
 
+// 統一屬性來源模組註冊表（方便 Phase 4A/4B/5 新增養成、寵物、精靈、職業技能、影裝等模組）
+const STAT_MODULE_REGISTRY = [];
+
+function registerStatModule(mod) {
+  if (!mod || !mod.id) return;
+  const idx = STAT_MODULE_REGISTRY.findIndex((m) => m.id === mod.id);
+  if (idx >= 0) STAT_MODULE_REGISTRY[idx] = mod;
+  else STAT_MODULE_REGISTRY.push(mod);
+}
+
+// 內建基礎來源模組（附魔 / 裝備 / 卡片 / 養成系統）
+registerStatModule({
+  id: "enchant",
+  label: "附魔配置",
+  toggleKey: "includeEnchants",
+  getStats() {
+    const t = typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
+    const out = {};
+    Object.keys(t).forEach((k) => {
+      const v = t[k] ? parseFloat(t[k].final) : 0;
+      if (Number.isFinite(v) && v !== 0) out[k] = v;
+    });
+    return out;
+  },
+  getMeta(key) {
+    const t = typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
+    return t[key] ? { label: t[key].name, isPct: !!t[key].isPct } : null;
+  },
+});
+
+registerStatModule({
+  id: "equip",
+  label: "裝備鍛造",
+  toggleKey: "includeEquips",
+  getStats() {
+    if (typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
+      computeEquipTotalsSilent();
+    }
+    return typeof latestEquipTotals !== "undefined" && latestEquipTotals ? latestEquipTotals : {};
+  },
+});
+
+registerStatModule({
+  id: "cards",
+  label: "卡片與覺醒",
+  toggleKey: "includeCards",
+  getStats() {
+    if (typeof latestCardTotalsInitialized !== "undefined" && !latestCardTotalsInitialized && typeof computeCardTotalsSilent === "function") {
+      computeCardTotalsSilent();
+    }
+    return typeof latestCardTotals !== "undefined" && latestCardTotals ? latestCardTotals : {};
+  },
+});
+
+registerStatModule({
+  id: "growth",
+  label: "養成系統",
+  toggleKey: "includeGrowth",
+  getStats() {
+    if (typeof latestGrowthTotalsInitialized !== "undefined" && !latestGrowthTotalsInitialized && typeof computeGrowthTotalsSilent === "function") {
+      computeGrowthTotalsSilent();
+    }
+    return typeof latestGrowthTotals !== "undefined" && latestGrowthTotals ? latestGrowthTotals : {};
+  },
+  getEffects() {
+    if (typeof latestGrowthTotalsInitialized !== "undefined" && !latestGrowthTotalsInitialized && typeof computeGrowthTotalsSilent === "function") {
+      computeGrowthTotalsSilent();
+    }
+    return typeof latestGrowthActiveEffects !== "undefined" && Array.isArray(latestGrowthActiveEffects)
+      ? latestGrowthActiveEffects
+      : [];
+  },
+});
+
+function collectActiveModuleTotals() {
+  const st = (typeof playerProfile !== "undefined" && playerProfile.stats) || {};
+  const combined = {};
+  const metaLookup = {};
+  STAT_MODULE_REGISTRY.forEach((mod) => {
+    if (mod.toggleKey && st[mod.toggleKey] === false) return;
+    const stats = typeof mod.getStats === "function" ? mod.getStats() : null;
+    if (!stats || typeof stats !== "object") return;
+    Object.keys(stats).forEach((k) => {
+      const v = parseFloat(stats[k]);
+      if (!Number.isFinite(v) || v === 0) return;
+      combined[k] = (combined[k] || 0) + v;
+      if (!metaLookup[k] && typeof mod.getMeta === "function") {
+        const m = mod.getMeta(k);
+        if (m) metaLookup[k] = m;
+      }
+    });
+  });
+  return { combined, metaLookup };
+}
+
+function collectActiveModuleEffects() {
+  const st = (typeof playerProfile !== "undefined" && playerProfile.stats) || {};
+  const effects = [];
+  STAT_MODULE_REGISTRY.forEach((mod) => {
+    if (mod.toggleKey && st[mod.toggleKey] === false) return;
+    if (typeof mod.getEffects !== "function") return;
+    const list = mod.getEffects();
+    if (Array.isArray(list)) {
+      list.forEach((ef) => {
+        if (ef) effects.push(ef);
+      });
+    }
+  });
+  return effects;
+}
+
 function getEnchantBonusForStats() {
-  const includeEnch = playerProfile.stats.includeEnchants !== false;
-  const includeEquip = playerProfile.stats.includeEquips !== false;
-  const includeCards = playerProfile.stats.includeCards !== false;
-
-  if (includeEquip && typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
-    computeEquipTotalsSilent();
-  }
-  if (includeCards && typeof latestCardTotalsInitialized !== "undefined" && !latestCardTotalsInitialized && typeof computeCardTotalsSilent === "function") {
-    computeCardTotalsSilent();
-  }
-
-  const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
-  const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
-  const cd = includeCards && typeof latestCardTotals !== "undefined" ? latestCardTotals : {};
-
+  const { combined } = collectActiveModuleTotals();
   const getFinal = (key) => {
-    const tv = t[key] ? parseFloat(t[key].final) : 0;
-    const ev = parseFloat(eq[key]);
-    const cv = parseFloat(cd[key]);
-    return (Number.isFinite(tv) ? tv : 0) + (Number.isFinite(ev) ? ev : 0) + (Number.isFinite(cv) ? cv : 0);
+    const v = parseFloat(combined[key]);
+    return Number.isFinite(v) ? v : 0;
   };
 
   return {
@@ -201,6 +296,17 @@ function getEnchantBonusForStats() {
 }
 
 const EXTRA_STAT_LABEL_MAP = {
+  all_race_dmg: { label: "對所有種族增傷 %", isPct: true },
+  res_neutral: { label: "無屬性抵抗 %", isPct: true },
+  res_fire: { label: "火屬性抵抗 %", isPct: true },
+  res_water: { label: "水屬性抵抗 %", isPct: true },
+  res_wind: { label: "風屬性抵抗 %", isPct: true },
+  res_earth: { label: "地屬性抵抗 %", isPct: true },
+  res_poison: { label: "毒屬性抵抗 %", isPct: true },
+  res_holy: { label: "聖屬性抵抗 %", isPct: true },
+  res_dark: { label: "暗屬性抵抗 %", isPct: true },
+  res_ghost: { label: "念屬性抵抗 %", isPct: true },
+  res_undead: { label: "不死屬性抵抗 %", isPct: true },
   size_large: { label: "大體型增傷 %", isPct: true },
   size_medium: { label: "中體型增傷 %", isPct: true },
   size_small: { label: "小體型增傷 %", isPct: true },
@@ -255,22 +361,9 @@ function escapeStatsHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
-// 彙整附魔、裝備與卡片之進階/PVP/元素/種族體型詞條（僅回傳非 0 項目）
+// 彙整各模組之進階/PVP/元素/種族體型詞條（僅回傳非 0 項目）
 function collectExtraDetailedStats() {
-  const includeEnch = playerProfile.stats.includeEnchants !== false;
-  const includeEquip = playerProfile.stats.includeEquips !== false;
-  const includeCards = playerProfile.stats.includeCards !== false;
-
-  if (includeEquip && typeof latestEquipTotalsInitialized !== "undefined" && !latestEquipTotalsInitialized && typeof computeEquipTotalsSilent === "function") {
-    computeEquipTotalsSilent();
-  }
-  if (includeCards && typeof latestCardTotalsInitialized !== "undefined" && !latestCardTotalsInitialized && typeof computeCardTotalsSilent === "function") {
-    computeCardTotalsSilent();
-  }
-
-  const t = includeEnch && typeof latestEnchantTotals !== "undefined" ? latestEnchantTotals : {};
-  const eq = includeEquip && typeof latestEquipTotals !== "undefined" ? latestEquipTotals : {};
-  const cd = includeCards && typeof latestCardTotals !== "undefined" ? latestCardTotals : {};
+  const { combined, metaLookup } = collectActiveModuleTotals();
 
   const dictMap = {};
   const dictOrder = {};
@@ -296,7 +389,6 @@ function collectExtraDetailedStats() {
     "sp_cost_pct",
   ]);
 
-  const allKeys = new Set([...Object.keys(t), ...Object.keys(eq), ...Object.keys(cd)]);
   const groups = {
     utility: [],
     pvp: [],
@@ -304,22 +396,22 @@ function collectExtraDetailedStats() {
     custom: [],
   };
 
-  allKeys.forEach((key) => {
-    const val = (t[key] ? t[key].final : 0) + (parseFloat(eq[key]) || 0) + (parseFloat(cd[key]) || 0);
+  Object.keys(combined).forEach((key) => {
+    const val = combined[key];
     if (!Number.isFinite(val) || Math.abs(val) < 1e-6) return;
 
     let bucket = null;
     if (utilityKeys.has(key) || key.startsWith("res_")) bucket = "utility";
     else if (key.startsWith("pvp_")) bucket = "pvp";
-    else if (key.startsWith("elem_") || key.startsWith("size_") || key.startsWith("race_")) bucket = "elemRaceSize";
+    else if (key.startsWith("elem_") || key.startsWith("size_") || key.startsWith("race_") || key === "all_race_dmg" || key.startsWith("all_race_")) bucket = "elemRaceSize";
     else if (key.startsWith("custom_")) bucket = "custom";
     if (!bucket) return;
 
     const def = dictMap[key];
-    const enchInfo = t[key];
+    const modMeta = metaLookup[key];
     const extraMeta = EXTRA_STAT_LABEL_MAP[key] || (typeof CARD_EXTRA_STAT_LABELS !== "undefined" ? CARD_EXTRA_STAT_LABELS[key] : null);
-    const label = def ? def.label : extraMeta ? extraMeta.label : enchInfo ? enchInfo.name : key;
-    const isPct = def ? def.unit === "%" : extraMeta ? extraMeta.isPct : enchInfo ? !!enchInfo.isPct : false;
+    const label = def ? def.label : extraMeta ? extraMeta.label : modMeta ? modMeta.label : key;
+    const isPct = def ? def.unit === "%" : extraMeta ? extraMeta.isPct : modMeta ? !!modMeta.isPct : false;
     groups[bucket].push({ key, label, val, isPct });
   });
 
@@ -539,12 +631,14 @@ function renderStatsUI() {
   const incEl = document.getElementById("statIncludeEnchantsCheck");
   const incEqEl = document.getElementById("statIncludeEquipsCheck");
   const incCardEl = document.getElementById("statIncludeCardsCheck");
+  const incGrowthEl = document.getElementById("statIncludeGrowthCheck");
   if (modeEl) modeEl.value = st.mode;
   if (extraEl) extraEl.value = st.extraStatPts;
   if (overrideEl) overrideEl.value = st.atkStatOverride;
   if (incEl) incEl.checked = st.includeEnchants !== false;
   if (incEqEl) incEqEl.checked = st.includeEquips !== false;
   if (incCardEl) incCardEl.checked = st.includeCards !== false;
+  if (incGrowthEl) incGrowthEl.checked = st.includeGrowth !== false;
 
   renderStatAllocRows();
   renderJobBonusCard();
@@ -788,6 +882,8 @@ function onStatSettingChange() {
   if (incEqEl) st.includeEquips = incEqEl.checked;
   const incCardEl = document.getElementById("statIncludeCardsCheck");
   if (incCardEl) st.includeCards = incCardEl.checked;
+  const incGrowthEl = document.getElementById("statIncludeGrowthCheck");
+  if (incGrowthEl) st.includeGrowth = incGrowthEl.checked;
   saveProfile();
   renderStatAllocRows();
   renderJobBonusCard();
@@ -1227,9 +1323,27 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
       </div>`
       : "";
 
+  const activeGrowthEffects = collectActiveModuleEffects();
+  const growthEffectsSectionHtml =
+    activeGrowthEffects.length > 0
+      ? `
+      <div class="stat-section">
+        <div class="stat-section-title">神格靈光與養成特效（實戰參考）</div>
+        ${activeGrowthEffects
+          .map(
+            (ef) => `
+          <div class="eq-set-item ${ef.hasPassive ? "is-active" : ""}" style="margin-bottom:6px;">
+            <div><strong>${escapeStatsHtml(ef.name)}</strong> <small style="color:var(--text-sub);">[${escapeStatsHtml(ef.source || "神格靈光")}]</small>${ef.hasPassive ? ` <span style="color:var(--accent-green, #34d399);font-weight:bold;">✓ 常駐已計入</span>` : ""}</div>
+            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(ef.text).replace(/\n/g, "<br>")}</div>
+          </div>`,
+          )
+          .join("")}
+      </div>`
+      : "";
+
   detailBox.innerHTML = `
     <div class="stat-section">
-      <div class="stat-section-title">邊際遞減換算 % (含附魔、裝備與卡片最終%)</div>
+      <div class="stat-section-title">邊際遞減換算 % (含附魔、裝備、卡片與養成最終%)</div>
       <div class="stat-row">
         <span class="stat-label">最終攻速 %:</span>
         <span class="stat-value green">${fmtFloatDelta(base.aspdPct, preview.aspdPct, "%")}</span>
@@ -1333,5 +1447,6 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     ${exclusiveSectionHtml}
     ${cardSuitsSectionHtml}
     ${cardSpecialsSectionHtml}
+    ${growthEffectsSectionHtml}
   `;
 }
