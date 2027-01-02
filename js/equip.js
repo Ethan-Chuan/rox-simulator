@@ -596,7 +596,8 @@ function computeEquipTotalsSilent() {
         (suit.tiers || []).forEach((t) => {
           if (count < t.count) return;
           const eff = sorted[t.count - 1] || { ascendLv: 0, relLv: 0 };
-          const hasSuitBonusRule = typeof EQUIP_SUIT_BONUS !== "undefined" && !!(EQUIP_SUIT_BONUS[suit.name] && EQUIP_SUIT_BONUS[suit.name][t.count]);
+          const suitRuleObj = typeof EQUIP_SUIT_BONUS !== "undefined" && EQUIP_SUIT_BONUS[suit.name] && EQUIP_SUIT_BONUS[suit.name][t.count];
+          const hasSuitBonusRule = !!suitRuleObj;
           const hasPanelBonus = eq.applySetBonuses !== false && hasSuitBonusRule;
           activeSuits.push({
             name: suit.name,
@@ -608,6 +609,7 @@ function computeEquipTotalsSilent() {
             descHtml: formatSuitTierText(t, eff.relLv),
             hasSuitBonusRule,
             hasPanelBonus,
+            passiveStats: hasPanelBonus ? suitRuleObj : null,
           });
         });
       });

@@ -21,31 +21,59 @@ function renderJobOptions() {
     .join("");
 }
 
-// 導航分頁切換
+const GEAR_HUB_TABS = ["tabEquip", "tabEnchants", "tabDbEditor"];
+let lastGearSubTab = "tabEquip";
+
+// 導航分頁切換（支援 6 主分頁與「裝備附魔」3 子分頁無縫聯動）
 function switchTab(tabId, btnEl) {
+  let targetId = tabId;
+  if (tabId === "tabGearHub") {
+    targetId = lastGearSubTab || "tabEquip";
+  }
+  const isGearTab = GEAR_HUB_TABS.includes(targetId);
+  if (isGearTab) {
+    lastGearSubTab = targetId;
+  }
+
   document.querySelectorAll(".tab-pane").forEach((el) => el.classList.remove("active"));
   document.querySelectorAll(".tab-btn").forEach((el) => el.classList.remove("active"));
 
-  const targetPane = document.getElementById(tabId);
+  const targetPane = document.getElementById(targetId);
   if (targetPane) targetPane.classList.add("active");
 
-  if (btnEl) {
+  const topKey = isGearTab ? "tabGearHub" : targetId;
+  if (btnEl && btnEl.classList.contains("tab-btn")) {
     btnEl.classList.add("active");
   } else {
-    const b = Array.from(document.querySelectorAll(".tab-btn")).find((btn) => btn.getAttribute("onclick")?.includes(tabId));
+    const b =
+      document.querySelector(`.tab-btn[data-tab="${topKey}"]`) ||
+      Array.from(document.querySelectorAll(".tab-btn")).find((btn) => btn.getAttribute("onclick")?.includes(topKey));
     if (b) b.classList.add("active");
   }
 
-  if (tabId === "tabEquip" && typeof renderEquipUI === "function") {
+  const gearBar = document.getElementById("gearSubtabsBar");
+  if (gearBar) {
+    gearBar.style.display = isGearTab ? "flex" : "none";
+    if (isGearTab) {
+      gearBar.querySelectorAll(".growth-subtab-btn").forEach((sb) => {
+        sb.classList.toggle("active", sb.dataset.gearTab === targetId);
+      });
+    }
+  }
+
+  if (targetId === "tabEquip" && typeof renderEquipUI === "function") {
     renderEquipUI();
   }
-  if (tabId === "tabCards" && typeof renderCardsUI === "function") {
+  if (targetId === "tabCards" && typeof renderCardsUI === "function") {
     renderCardsUI();
   }
-  if (tabId === "tabGrowth" && typeof renderGrowthUI === "function") {
+  if (targetId === "tabGrowth" && typeof renderGrowthUI === "function") {
     renderGrowthUI();
   }
-  if (tabId === "tabStats" && typeof renderStatsUI === "function") {
+  if (targetId === "tabJobShadow" && typeof renderJobShadowUI === "function") {
+    renderJobShadowUI();
+  }
+  if (targetId === "tabStats" && typeof renderStatsUI === "function") {
     renderStatsUI();
   }
   requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
@@ -81,6 +109,7 @@ function onProfileHeaderChange() {
   if (typeof updateCalculations === "function") updateCalculations();
   if (typeof renderEquipUI === "function") renderEquipUI();
   if (typeof renderCardsUI === "function") renderCardsUI();
+  if (typeof renderJobShadowUI === "function") renderJobShadowUI();
   if (typeof renderStatsUI === "function") renderStatsUI();
   saveProfile();
 }
@@ -145,6 +174,9 @@ function applyProfileToUI() {
   }
   if (typeof renderGrowthUI === "function") {
     renderGrowthUI();
+  }
+  if (typeof renderJobShadowUI === "function") {
+    renderJobShadowUI();
   }
   if (typeof renderStatsUI === "function") {
     renderStatsUI();

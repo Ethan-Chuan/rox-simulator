@@ -115,46 +115,44 @@ button.btn-success {
 }
 
 .nav-tabs {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 5px;
   margin-bottom: 12px;
-  overflow-x: auto;
+  overflow-x: visible;
 }
 .tab-btn {
-  flex: 1;
-  min-width: 130px;
-  padding: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 6px;
   text-align: center;
   border-radius: 6px;
   border: none;
   background: transparent;
   color: var(--text-sub);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tab-btn.active {
   background: #24588f;
   color: #fff;
   font-weight: bold;
 }
-@media (max-width: 900px) {
+@media (max-width: 640px) {
   .nav-tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
   }
   .tab-btn {
-    flex: 1 1 calc(33.333% - 4px);
-    min-width: 0;
-    min-height: 40px;
-    padding: 10px 6px;
-  }
-}
-@media (max-width: 480px) {
-  .tab-btn {
-    flex: 1 1 calc(50% - 4px);
+    min-height: 42px;
+    padding: 8px 4px;
+    font-size: 12px;
   }
 }
 
@@ -567,45 +565,55 @@ button.btn-success {
   color: var(--text-sub);
 }
 
-/* ===== Phase 2A: 人物素質模擬模組 (#tabStats) 完整版 ===== */
+/* ===== 人物總覽 (#tabStats) 平衡雙欄版面 ===== */
 .stats-layout {
   display: grid;
-  grid-template-columns: 410px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 14px;
   align-items: start;
 }
 
-.stats-sidebar-col {
+.stats-left-col,
+.stats-right-col {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
-.stats-sidebar-col .sidebar-panel {
+.stats-left-col .sidebar-panel,
+.stats-right-col .sidebar-panel {
   position: static;
   max-height: none;
   overflow-y: visible;
 }
 
-@media (max-width: 1120px) {
+.stats-inline-collapse {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.stats-inline-collapse-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  padding: 4px 2px;
+}
+
+.stats-inline-collapse-head:hover {
+  color: var(--accent-gold);
+}
+
+@media (max-width: 980px) {
   .stats-layout {
     grid-template-columns: 1fr;
   }
-  .stats-sidebar-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-}
-
-@media (max-width: 760px) {
-  .stats-sidebar-col {
-    grid-template-columns: 1fr;
-  }
-}
-
-.stats-main-content {
-  min-width: 0;
 }
 
 #tabStats .control-group input[type="number"] {
@@ -3358,5 +3366,307 @@ button.btn-success {
   }
   .growth-div-sub-row .growth-ach-select {
     min-height: 38px;
+  }
+}
+
+/* ========================================================
+ * Phase 5: 職業技能與影裝
+ * ======================================================== */
+.js-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.js-skill-card,
+.js-shadow-node-card {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.js-skill-card.is-learned {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.05);
+}
+
+.js-shadow-node-card.is-active {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.js-shadow-node-card.is-active-gold {
+  border-color: var(--accent-gold);
+  background: rgba(240, 185, 11, 0.09);
+}
+
+.js-shadow-node-card.is-locked {
+  opacity: 0.52;
+}
+
+.js-skill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.js-skill-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.js-skill-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.js-skill-lv-text {
+  min-width: 36px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.js-skill-meta {
+  font-size: 11px;
+  color: #38bdf8;
+  font-variant-numeric: tabular-nums;
+}
+
+.js-skill-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.js-preview-tag {
+  color: var(--text-sub);
+  font-size: 11px;
+}
+
+.js-shadow-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.js-shadow-link-box {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(240, 185, 11, 0.5);
+  background: rgba(240, 185, 11, 0.1);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.js-shadow-link-box strong {
+  display: block;
+  color: var(--accent-gold);
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  .js-skill-grid {
+    grid-template-columns: 1fr;
+  }
+  #tabJobShadow .control-group {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #tabJobShadow .control-group select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+/* 頂部高亮職業選擇器 + 詳細屬性2欄網格 + 底部全寬特效總覽 */
+.header-job-highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 8px;
+  background: rgba(240, 185, 11, 0.14);
+  border: 1.5px solid var(--accent-gold);
+  box-shadow: 0 0 0 1px rgba(240, 185, 11, 0.18);
+}
+
+.header-job-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-gold);
+  white-space: nowrap;
+}
+
+.header-job-highlight select {
+  background: rgba(13, 17, 23, 0.85);
+  color: #fde68a;
+  border: 1px solid rgba(240, 185, 11, 0.55);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  min-height: 32px;
+}
+
+.stats-detail-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.stats-detail-pair-head {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 2px 0 6px;
+}
+
+.stats-col-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 5px;
+  letter-spacing: 0.3px;
+}
+
+.stats-col-tag.is-atk {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+  border-left: 3px solid #ef4444;
+}
+
+.stats-col-tag.is-def {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border-left: 3px solid #3b82f6;
+}
+
+.stats-detail-kv-grid .stat-row {
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  margin-bottom: 0;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.stats-detail-kv-grid .stat-row.is-atk-cell {
+  border-left: 2px solid rgba(239, 68, 68, 0.45);
+}
+
+.stats-detail-kv-grid .stat-row.is-def-cell {
+  border-left: 2px solid rgba(59, 130, 246, 0.45);
+}
+
+.stats-detail-kv-grid .stat-row.is-empty-cell {
+  opacity: 0.42;
+}
+
+.stats-detail-kv-grid .stat-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-detail-kv-grid .stat-value {
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-effects-full-card .equip-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stats-effects-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.stats-effects-grid .growth-active-effect-card {
+  margin-bottom: 0;
+}
+
+.growth-active-effect-card.is-hybrid {
+  border-color: rgba(52, 211, 153, 0.5);
+  border-left: 3px solid var(--accent-gold);
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.08), rgba(240, 185, 11, 0.07));
+}
+
+.growth-active-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.growth-active-passive-note {
+  margin: 4px 0 2px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.growth-active-pill.is-muted {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-sub);
+  border-color: var(--border-color);
+}
+
+@media (max-width: 1180px) {
+  .stats-effects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .header-job-highlight {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .header-job-highlight select {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+  }
+  .stats-detail-kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 6px;
+  }
+  .stats-detail-pair-head {
+    gap: 6px;
+  }
+  .stats-detail-kv-grid .stat-row {
+    padding: 4px 5px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .stats-effects-grid {
+    grid-template-columns: 1fr;
   }
 }
