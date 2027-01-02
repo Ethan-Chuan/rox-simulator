@@ -392,6 +392,19 @@ function collectExtraDetailedStats() {
     "sp_cost_pct",
   ]);
 
+  const elemResKeys = new Set([
+    "res_neutral",
+    "res_fire",
+    "res_water",
+    "res_wind",
+    "res_earth",
+    "res_poison",
+    "res_holy",
+    "res_dark",
+    "res_ghost",
+    "res_undead",
+  ]);
+
   const groups = {
     utility: [],
     pvp: [],
@@ -404,9 +417,9 @@ function collectExtraDetailedStats() {
     if (!Number.isFinite(val) || Math.abs(val) < 1e-6) return;
 
     let bucket = null;
-    if (utilityKeys.has(key) || key.startsWith("res_")) bucket = "utility";
+    if (utilityKeys.has(key) || (key.startsWith("res_") && !elemResKeys.has(key))) bucket = "utility";
     else if (key.startsWith("pvp_")) bucket = "pvp";
-    else if (key.startsWith("elem_") || key.startsWith("size_") || key.startsWith("race_") || key === "all_race_dmg" || key.startsWith("all_race_")) bucket = "elemRaceSize";
+    else if (key.startsWith("elem_") || elemResKeys.has(key) || key.startsWith("size_") || key.startsWith("race_") || key === "all_race_dmg" || key.startsWith("all_race_")) bucket = "elemRaceSize";
     else if (key.startsWith("custom_")) bucket = "custom";
     if (!bucket) return;
 
@@ -1084,6 +1097,42 @@ function resetBaseOffsets() {
   showToast("🔄 已歸零所有基底值！");
 }
 
+let statsEffectsFilter = "all";
+
+function setStatsEffectsFilter(cat) {
+  statsEffectsFilter = cat || "all";
+  if (typeof updateStatsCalculations === "function") updateStatsCalculations();
+}
+
+function detectHasTriggerText(text) {
+  if (!text) return false;
+  return /機率|冷卻|CD|持續\s*\d|每\s*\d+\s*秒|觸發|攻擊時|受擊|被攻擊|暴擊時|被治療|釋放|施放|技能傷害時|普攻或技能|擊敗|斬殺|自動念咒/.test(String(text));
+}
+
+function formatPassiveStatsSummary(statMap) {
+  if (!statMap || typeof statMap !== "object") return "";
+  const dictMap = {};
+  if (typeof STAT_DICT !== "undefined") {
+    STAT_DICT.forEach((d) => {
+      dictMap[d.key] = d;
+    });
+  }
+  const parts = [];
+  Object.entries(statMap).forEach(([k, rawV]) => {
+    const v = parseFloat(rawV);
+    if (!Number.isFinite(v) || Math.abs(v) < 1e-6) return;
+    const def = dictMap[k];
+    const extraMeta = EXTRA_STAT_LABEL_MAP[k] || (typeof CARD_EXTRA_STAT_LABELS !== "undefined" ? CARD_EXTRA_STAT_LABELS[k] : null);
+    const rawLabel = def ? def.label : extraMeta ? extraMeta.label : k;
+    const cleanLabel = rawLabel.replace(/\s*%$/, "").replace(/^對/, "");
+    const isPct = def ? def.unit === "%" : extraMeta ? !!extraMeta.isPct : /_pct$|_dmg$|_red$|_reduce$|^final_|^elem_|^race_|^size_|^res_|^all_race_/.test(k);
+    const rounded = Math.round(v * 100) / 100;
+    const numTxt = Number.isInteger(rounded) ? rounded.toLocaleString() : rounded.toFixed(1);
+    parts.push(`${cleanLabel} ${v >= 0 ? "+" : ""}${numTxt}${isPct ? "%" : ""}`);
+  });
+  return parts.join("、");
+}
+
 function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStats, dynMeta) {
   const baseBox = document.getElementById("statsBaseSummaryContent");
   const detailBox = document.getElementById("statsDetailSummaryContent");
@@ -1189,6 +1238,133 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
   };
 
   const extraGroups = collectExtraDetailedStats();
+  const shortDetailLabel = (lbl) =>
+    String(lbl || "")
+      .replace(/\s*%$/, "")
+      .replace(/魔物(?=增傷|減傷)/g, "");
+
+  const renderPairCell = (cell, side) => {
+    const sideCls = side === "atk" ? "is-atk-cell" : "is-def-cell";
+    if (!cell) {
+      return `<div class="stat-row ${sideCls} is-empty-cell"><span class="stat-label">-</span><span class="stat-value">-</span></div>`;
+    }
+    const labelTxt = escapeStatsHtml(shortDetailLabel(cell.label));
+    const valHtml = cell.valHtml !== undefined ? cell.valHtml : fmtExtraVal(cell);
+    const vCls = cell.valClass || "";
+    const emptyCls = cell.isEmpty ? "is-empty-cell" : "";
+    return `
+      <div class="stat-row ${sideCls} ${emptyCls}" title="${escapeStatsHtml(cell.label)}">
+        <span class="stat-label">${labelTxt}</span>
+        <span class="stat-value ${vCls}">${valHtml}</span>
+      </div>`;
+  };
+
+  const renderPairedSection = (title, pairs, leftHead = "⚔️ 攻擊 / 增傷", rightHead = "🛡️ 防禦 / 減傷") => {
+    if (!pairs || pairs.length === 0) return "";
+    const rows = pairs
+      .map((p) => `${renderPairCell(p.left, "atk")}${renderPairCell(p.right, "def")}`)
+      .join("");
+    return `
+      <div class="stat-section">
+        <div class="stat-section-title">${title}</div>
+        <div class="stats-detail-pair-head">
+          <span class="stats-col-tag is-atk">${leftHead}</span>
+          <span class="stats-col-tag is-def">${rightHead}</span>
+        </div>
+        <div class="stats-detail-kv-grid">${rows}</div>
+      </div>`;
+  };
+
+  const buildSpecPairs = (items, defs) => {
+    if (!items || items.length === 0) return [];
+    const byKey = {};
+    items.forEach((it) => {
+      byKey[it.key] = it;
+    });
+    const used = new Set();
+    const pairs = [];
+    defs.forEach(([atkKey, defKey, atkFallback, defFallback, atkCls = "green", defCls = ""]) => {
+      const a = byKey[atkKey];
+      const d = byKey[defKey];
+      if (!a && !d) return;
+      if (a) used.add(atkKey);
+      if (d) used.add(defKey);
+      pairs.push({
+        left: a
+          ? { label: a.label, val: a.val, isPct: a.isPct, valClass: atkCls }
+          : { label: atkFallback, valHtml: "-", isEmpty: true },
+        right: d
+          ? { label: d.label, val: d.val, isPct: d.isPct, valClass: defCls }
+          : { label: defFallback, valHtml: "-", isEmpty: true },
+      });
+    });
+    // 未配對的殘餘項目依增傷/減傷關鍵字分列左右
+    const remAtk = [];
+    const remDef = [];
+    items.forEach((it) => {
+      if (used.has(it.key)) return;
+      if (/red|res_|def|reduce|resist|heal_receive|reflect/.test(it.key) || /減傷|減免|抗性|抵抗|防禦/.test(it.label)) {
+        remDef.push({ label: it.label, val: it.val, isPct: it.isPct, valClass: "" });
+      } else {
+        remAtk.push({ label: it.label, val: it.val, isPct: it.isPct, valClass: "green" });
+      }
+    });
+    const maxLen = Math.max(remAtk.length, remDef.length);
+    for (let i = 0; i < maxLen; i++) {
+      pairs.push({ left: remAtk[i] || null, right: remDef[i] || null });
+    }
+    return pairs;
+  };
+
+  const ELEM_LIST = [
+    ["neutral", "無屬性"],
+    ["fire", "火屬性"],
+    ["water", "水屬性"],
+    ["wind", "風屬性"],
+    ["earth", "地屬性"],
+    ["poison", "毒屬性"],
+    ["holy", "聖屬性"],
+    ["dark", "暗屬性"],
+    ["ghost", "念屬性"],
+    ["undead", "不死屬性"],
+  ];
+  const RACE_LIST = [
+    ["angel", "天使系"],
+    ["brute", "動物系"],
+    ["demon", "惡魔系"],
+    ["dragon", "龍族系"],
+    ["fish", "魚貝系"],
+    ["formless", "無形系"],
+    ["human", "人形系"],
+    ["insect", "昆蟲系"],
+    ["plant", "植物系"],
+    ["undead", "不死系"],
+  ];
+  const elemRaceSizeDefs = [
+    ["size_large", "size_red_large", "大體型增傷", "受大體型減傷"],
+    ["size_medium", "size_red_medium", "中體型增傷", "受中體型減傷"],
+    ["size_small", "size_red_small", "小體型增傷", "受小體型減傷"],
+    ...ELEM_LIST.map(([e, n]) => [`elem_${e}`, `res_${e}`, `${n}增強`, `${n}抵抗`]),
+    ...ELEM_LIST.map(([e, n]) => [`elem_tgt_${e}`, `elem_red_${e}`, `對${n}增傷`, `受${n}減傷`]),
+    ["all_race_dmg", "all_race_red", "全種族增傷", "受全種族減傷"],
+    ...RACE_LIST.map(([r, n]) => [`race_${r}`, `race_red_${r}`, `對${n}增傷`, `受${n}減傷`]),
+  ];
+  const pvpPairDefs = [
+    ["pvp_final_p_dmg", "pvp_final_p_reduce", "PVP 最終物傷", "PVP 最終物減", "highlight", "highlight"],
+    ["pvp_final_m_dmg", "pvp_final_m_reduce", "PVP 最終魔傷", "PVP 最終魔減", "highlight", "highlight"],
+    ["pvp_p_dmg_add", "pvp_p_dmg_red", "PVP 物傷附加", "PVP 物傷減免", "highlight", "highlight"],
+    ["pvp_m_dmg_add", "pvp_m_dmg_red", "PVP 魔傷附加", "PVP 魔傷減免", "highlight", "highlight"],
+    ["pvp_dmg_add", "pvp_dmg_red", "PVP 增傷", "PVP 減傷", "highlight", "highlight"],
+  ];
+  const utilityPairDefs = [
+    ["p_lifesteal", "heal_bonus", "物理吸血", "治療加成", "green", ""],
+    ["m_lifesteal", "heal_receive_bonus", "魔法吸血", "受治療加成", "green", ""],
+    ["p_reflect", "debuff_reduce", "物理反彈", "異常時間減免", "", ""],
+    ["m_reflect", "debuff_resist", "魔法反彈", "異常狀態抗性", "", ""],
+    ["debuff_pen", "move_speed", "異常狀態穿透", "移動速度", "", ""],
+    ["debuff_boost", "sp_cost_pct", "異常效果強化", "SP 消耗調整", "", ""],
+  ];
+
   const renderExtraSection = (title, items, valClass = "") => {
     if (!items || items.length === 0) return "";
     const rows = items
@@ -1203,28 +1379,12 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
     return `
       <div class="stat-section">
         <div class="stat-section-title">${title}</div>
-        ${rows}
+        <div class="stats-detail-kv-grid">${rows}</div>
       </div>`;
   };
 
-  const dmgPctExtras = [
-    Math.abs(base.pDmgAddPct) > 1e-6 ? { label: "物傷附加 %", val: base.pDmgAddPct, cls: "green" } : null,
-    Math.abs(base.mDmgAddPct) > 1e-6 ? { label: "魔傷附加 %", val: base.mDmgAddPct, cls: "green" } : null,
-    Math.abs(base.pRedPct) > 1e-6 ? { label: "物傷減免 %", val: base.pRedPct, cls: "" } : null,
-    Math.abs(base.mRedPct) > 1e-6 ? { label: "魔傷減免 %", val: base.mRedPct, cls: "" } : null,
-  ]
-    .filter(Boolean)
-    .map(
-      (r) => `
-      <div class="stat-row">
-        <span class="stat-label">${r.label}:</span>
-        <span class="stat-value ${r.cls}">${fmtPctVal(r.val)}</span>
-      </div>`,
-    )
-    .join("");
-
-  const hpRegenLabel = Math.abs(base.hpRegenPct - 1) > 1e-4 ? `HP 恢復 (${base.hpRegenPct.toFixed(1)}% MaxHP)` : "HP 恢復 (1% MaxHP)";
-  const spRegenLabel = Math.abs(base.spRegenPct - 1) > 1e-4 ? `SP 恢復 (${base.spRegenPct.toFixed(1)}% MaxSP)` : "SP 恢復 (1% MaxSP)";
+  const hpRegenLabel = Math.abs(base.hpRegenPct - 1) > 1e-4 ? `HP 恢復 (${base.hpRegenPct.toFixed(1)}%)` : "HP 恢復 (1%)";
+  const spRegenLabel = Math.abs(base.spRegenPct - 1) > 1e-4 ? `SP 恢復 (${base.spRegenPct.toFixed(1)}%)` : "SP 恢復 (1%)";
 
   const includeEquip = playerProfile.stats.includeEquips !== false;
   const top1Short = dynMeta && dynMeta.top1Key ? (STAT_META.find((m) => m.key === dynMeta.top1Key)?.short || "") : "";
@@ -1232,228 +1392,272 @@ function renderStatsSummaryPanels(base, preview, jobInfo, baseStats, previewStat
 
   const activeSuits =
     includeEquip && typeof latestEquipActiveSuits !== "undefined" && Array.isArray(latestEquipActiveSuits) ? latestEquipActiveSuits : [];
-  const suitsSectionHtml =
-    activeSuits.length > 0
-      ? `
-      <div class="stat-section">
-        <div class="stat-section-title">套裝觸發效果</div>
-        ${activeSuits
-          .map((su) => {
-            const tag = su.hasPanelBonus
-              ? `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 常駐已計入</span>`
-              : su.hasSuitBonusRule
-                ? `<span style="color:var(--text-sub);">（未計入面板）</span>`
-                : `<span style="color:var(--text-sub);">（觸發型）</span>`;
-            return `
-          <div class="eq-set-item is-active" style="margin-bottom:6px;">
-            <div><strong>${escapeStatsHtml(su.name)}${su.rarTag ? ` (${escapeStatsHtml(su.rarTag)})` : ""}</strong> <small style="color:var(--text-sub);">[${su.tierCount}件${su.skill ? " · " + escapeStatsHtml(su.skill) : ""} · 吃改${su.ascendLv}]</small>${tag}</div>
-            <div class="eq-set-desc" style="margin-top:3px;">${su.descHtml}</div>
-          </div>`;
-          })
-          .join("")}
-      </div>`
-      : "";
-
   const activeExclusives =
     includeEquip && typeof latestEquipExclusives !== "undefined" && Array.isArray(latestEquipExclusives) ? latestEquipExclusives : [];
-  const exclusiveSectionHtml =
-    activeExclusives.length > 0
-      ? `
-      <div class="stat-section">
-        <div class="stat-section-title">裝備專屬效果（實戰參考）</div>
-        ${activeExclusives
-          .map((ex) => {
-            let tag = `<span style="color:var(--text-sub);">（觸發型）</span>`;
-            if (ex.hasDynamic && Array.isArray(ex.dynamicTopStats) && ex.dynamicTopStats.length > 0) {
-              const d = ex.dynamicTopStats[0];
-              const targetHint = top1Short && top2Short ? ` ${top1Short}+${d.top1Pct}%/${top2Short}+${d.top2Pct}%` : "";
-              tag = `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 動態計入${targetHint}</span>`;
-            } else if (ex.hasPassive) {
-              tag = `<span style="color:var(--accent-green, #34d399);font-weight:bold;"> ✓ 常駐已計入</span>`;
-            } else if (ex.disabledByToggle) {
-              tag = `<span style="color:var(--text-sub);">（未計入面板）</span>`;
-            } else if (ex.skippedDuplicate) {
-              tag = `<span style="color:var(--text-sub);">（同裝備僅生效 1 件）</span>`;
-            } else if (ex.skippedSlotOnly) {
-              tag = `<span style="color:var(--text-sub);">（僅主手生效）</span>`;
-            } else if (ex.minRefineHint != null) {
-              tag = `<span style="color:var(--text-sub);">（精煉 +${ex.minRefineHint} 起計入）</span>`;
-            }
-            return `
-          <div class="eq-set-item ${ex.hasPassive || ex.hasDynamic ? "is-active" : ""}" style="margin-bottom:6px;">
-            <div><strong>${escapeStatsHtml(ex.name)}</strong> <small style="color:var(--text-sub);">(改${ex.ascendLv})</small>${tag}</div>
-            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(ex.text).replace(/\n/g, "<br>")}</div>
-          </div>`;
-          })
-          .join("")}
-      </div>`
-      : "";
-
   const includeCards = playerProfile.stats.includeCards !== false;
   const activeCardSuits =
     includeCards && typeof latestCardActiveSuits !== "undefined" && Array.isArray(latestCardActiveSuits) ? latestCardActiveSuits : [];
-  const cardSuitsSectionHtml =
-    activeCardSuits.length > 0
-      ? `
-      <div class="stat-section">
-        <div class="stat-section-title">套卡觸發效果</div>
-        ${activeCardSuits
-          .map(
-            (cs) => `
-          <div class="eq-set-item is-active" style="margin-bottom:6px;">
-            <div><strong>${escapeStatsHtml(cs.name)}</strong> <small style="color:var(--text-sub);">[${cs.matchedCount}/${cs.totalCount}]</small></div>
-            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(cs.effect).replace(/\n/g, "<br>")}</div>
-          </div>`,
-          )
-          .join("")}
-      </div>`
-      : "";
-
   const activeCardSpecials =
     includeCards && typeof latestCardSpecialEffects !== "undefined" && Array.isArray(latestCardSpecialEffects)
       ? latestCardSpecialEffects
       : [];
-  const cardSpecialsSectionHtml =
-    activeCardSpecials.length > 0
-      ? `
-      <div class="stat-section">
-        <div class="stat-section-title">卡片特殊效果（實戰參考）</div>
-        ${activeCardSpecials
-          .map(
-            (sp) => `
-          <div class="eq-set-item" style="margin-bottom:6px;">
-            <div><strong>${escapeStatsHtml(sp.cardName)}</strong> <small style="color:var(--text-sub);">[${escapeStatsHtml(sp.slotLabel)}]</small></div>
-            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(sp.text).replace(/\n/g, "<br>")}</div>
-          </div>`,
-          )
-          .join("")}
-      </div>`
-      : "";
+  const activeModuleEffects = collectActiveModuleEffects();
 
-  const activeGrowthEffects = collectActiveModuleEffects();
-  const growthEffectsSectionHtml =
-    activeGrowthEffects.length > 0
-      ? `
-      <div class="stat-section">
-        <div class="stat-section-title">神格靈光與養成特效（實戰參考）</div>
-        ${activeGrowthEffects
-          .map(
-            (ef) => `
-          <div class="eq-set-item ${ef.hasPassive ? "is-active" : ""}" style="margin-bottom:6px;">
-            <div><strong>${escapeStatsHtml(ef.name)}</strong> <small style="color:var(--text-sub);">[${escapeStatsHtml(ef.source || "神格靈光")}]</small>${ef.hasPassive ? ` <span style="color:var(--accent-green, #34d399);font-weight:bold;">✓ 常駐已計入</span>` : ""}</div>
-            <div class="eq-set-desc" style="margin-top:3px;">${escapeStatsHtml(ef.text).replace(/\n/g, "<br>")}</div>
-          </div>`,
-          )
-          .join("")}
-      </div>`
-      : "";
+  const marginalPairs = [
+    {
+      left: { label: "最終暴擊 %", valHtml: fmtFloatDelta(base.critPct, preview.critPct, "%"), valClass: "green" },
+      right: { label: "最終防暴 %", valHtml: fmtFloatDelta(base.antiCritPct, preview.antiCritPct, "%") },
+    },
+    {
+      left: { label: "最終命中 %", valHtml: fmtFloatDelta(base.hitPct, preview.hitPct, "%") },
+      right: { label: "最終閃避 %", valHtml: fmtFloatDelta(base.fleePct, preview.fleePct, "%") },
+    },
+    {
+      left: { label: "最終物穿 %", valHtml: fmtFloatDelta(base.pPenPct, preview.pPenPct, "%"), valClass: "green" },
+      right: { label: "物防效果 %", valHtml: fmtFloatDelta(base.pDefPct, preview.pDefPct, "%") },
+    },
+    {
+      left: { label: "最終魔穿 %", valHtml: fmtFloatDelta(base.mPenPct, preview.mPenPct, "%"), valClass: "green" },
+      right: { label: "魔防效果 %", valHtml: fmtFloatDelta(base.mDefPct, preview.mDefPct, "%") },
+    },
+    {
+      left: { label: "最終攻速 %", valHtml: fmtFloatDelta(base.aspdPct, preview.aspdPct, "%"), valClass: "green" },
+      right: { label: "急速減冷卻", valHtml: `-${fmtFloatDelta(base.hasteCdSec, preview.hasteCdSec, "s")}`, valClass: "highlight" },
+    },
+    {
+      left: { label: "最終急速 %", valHtml: fmtPctVal(base.finalHastePct), valClass: "highlight" },
+      right: { label: "急速減吟唱", valHtml: `-${fmtFloatDelta(base.hasteCtSec, preview.hasteCtSec, "s")}`, valClass: "highlight" },
+    },
+  ];
+
+  const dmgMultPairs = [
+    {
+      left: { label: "最終物傷附加", valHtml: fmtPctVal(base.finalPDmg), valClass: "green" },
+      right: { label: "最終物傷減免", valHtml: fmtPctVal(base.finalPReduce) },
+    },
+    {
+      left: { label: "最終魔傷附加", valHtml: fmtPctVal(base.finalMDmg), valClass: "green" },
+      right: { label: "最終魔傷減免", valHtml: fmtPctVal(base.finalMReduce) },
+    },
+  ];
+  if (Math.abs(base.pDmgAddPct) > 1e-6 || Math.abs(base.pRedPct) > 1e-6) {
+    dmgMultPairs.push({
+      left: { label: "物傷附加 %", valHtml: fmtPctVal(base.pDmgAddPct), valClass: "green" },
+      right: { label: "物傷減免 %", valHtml: fmtPctVal(base.pRedPct) },
+    });
+  }
+  if (Math.abs(base.mDmgAddPct) > 1e-6 || Math.abs(base.mRedPct) > 1e-6) {
+    dmgMultPairs.push({
+      left: { label: "魔傷附加 %", valHtml: fmtPctVal(base.mDmgAddPct), valClass: "green" },
+      right: { label: "魔傷減免 %", valHtml: fmtPctVal(base.mRedPct) },
+    });
+  }
+  dmgMultPairs.push(
+    {
+      left: { label: "最終傷害加深", valHtml: fmtPctVal(base.finalDmgDeepen), valClass: "highlight" },
+      right: { label: "最終傷害減免", valHtml: fmtPctVal(base.finalDmgRed), valClass: "highlight" },
+    },
+    {
+      left: { label: "暴傷附加 %", valHtml: fmtPctVal(base.critDmg), valClass: "highlight" },
+      right: { label: "暴傷減免 %", valHtml: fmtFloatDelta(base.critDmgRed, preview.critDmgRed, "%") },
+    },
+  );
 
   detailBox.innerHTML = `
-    <div class="stat-section">
-      <div class="stat-section-title">邊際遞減換算 % (含附魔、裝備、卡片與養成最終%)</div>
-      <div class="stat-row">
-        <span class="stat-label">最終攻速 %:</span>
-        <span class="stat-value green">${fmtFloatDelta(base.aspdPct, preview.aspdPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終暴擊 %:</span>
-        <span class="stat-value green">${fmtFloatDelta(base.critPct, preview.critPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終防暴 %:</span>
-        <span class="stat-value">${fmtFloatDelta(base.antiCritPct, preview.antiCritPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">急速減冷卻 (CD):</span>
-        <span class="stat-value highlight">-${fmtFloatDelta(base.hasteCdSec, preview.hasteCdSec, "s")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">急速減吟唱 (CT):</span>
-        <span class="stat-value highlight">-${fmtFloatDelta(base.hasteCtSec, preview.hasteCtSec, "s")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終急速 %:</span>
-        <span class="stat-value highlight">${fmtPctVal(base.finalHastePct)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終命中 %:</span>
-        <span class="stat-value">${fmtFloatDelta(base.hitPct, preview.hitPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終閃避 %:</span>
-        <span class="stat-value">${fmtFloatDelta(base.fleePct, preview.fleePct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終物防穿透 %:</span>
-        <span class="stat-value green">${fmtFloatDelta(base.pPenPct, preview.pPenPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終魔防穿透 %:</span>
-        <span class="stat-value green">${fmtFloatDelta(base.mPenPct, preview.mPenPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">物理防禦效果 %:</span>
-        <span class="stat-value">${fmtFloatDelta(base.pDefPct, preview.pDefPct, "%")}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">魔法防禦效果 %:</span>
-        <span class="stat-value">${fmtFloatDelta(base.mDefPct, preview.mDefPct, "%")}</span>
-      </div>
-    </div>
-
-    <div class="stat-section">
-      <div class="stat-section-title">傷害倍率與減傷 % (含套裝與武器覺醒)</div>
-      <div class="stat-row">
-        <span class="stat-label">暴傷附加 %:</span>
-        <span class="stat-value highlight">${fmtPctVal(base.critDmg)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終物理傷害附加 %:</span>
-        <span class="stat-value green">${fmtPctVal(base.finalPDmg)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終魔法傷害附加 %:</span>
-        <span class="stat-value green">${fmtPctVal(base.finalMDmg)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終物傷減免 %:</span>
-        <span class="stat-value">${fmtPctVal(base.finalPReduce)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終魔傷減免 %:</span>
-        <span class="stat-value">${fmtPctVal(base.finalMReduce)}</span>
-      </div>
-      ${dmgPctExtras}
-      <div class="stat-row">
-        <span class="stat-label">最終傷害加深 %:</span>
-        <span class="stat-value highlight">${fmtPctVal(base.finalDmgDeepen)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">最終傷害減免 %:</span>
-        <span class="stat-value highlight">${fmtPctVal(base.finalDmgRed)}</span>
-      </div>
-    </div>
+    ${renderPairedSection("邊際遞減換算 % (含附魔、裝備、卡片與養成最終%)", marginalPairs, "⚔️ 攻擊向", "🛡️ 防禦／輔助向")}
+    ${renderPairedSection("傷害倍率與減傷 % (含套裝與武器覺醒)", dmgMultPairs, "⚔️ 增傷倍率", "🛡️ 減傷倍率")}
 
     <div class="stat-section">
       <div class="stat-section-title">高級屬性 (5秒恢復)</div>
-      <div class="stat-row">
-        <span class="stat-label">${hpRegenLabel}:</span>
-        <span class="stat-value">${fmtIntDelta(baseHpRegen, prevHpRegen)}</span>
-      </div>
-      <div class="stat-row">
-        <span class="stat-label">${spRegenLabel}:</span>
-        <span class="stat-value">${fmtIntDelta(baseSpRegen, prevSpRegen)}</span>
+      <div class="stats-detail-kv-grid">
+        <div class="stat-row is-def-cell">
+          <span class="stat-label">${hpRegenLabel}</span>
+          <span class="stat-value">${fmtIntDelta(baseHpRegen, prevHpRegen)}</span>
+        </div>
+        <div class="stat-row is-def-cell">
+          <span class="stat-label">${spRegenLabel}</span>
+          <span class="stat-value">${fmtIntDelta(baseSpRegen, prevSpRegen)}</span>
+        </div>
       </div>
     </div>
 
-    ${renderExtraSection("治療 / 吸血 / 反彈與負面狀態", extraGroups.utility)}
-    ${renderExtraSection("PVP 對戰特化", extraGroups.pvp, "highlight")}
-    ${renderExtraSection("元素 / 體型 / 種族特化", extraGroups.elemRaceSize, "green")}
+    ${renderPairedSection("元素 / 體型 / 種族特化", buildSpecPairs(extraGroups.elemRaceSize, elemRaceSizeDefs), "⚔️ 攻擊增傷", "🛡️ 防禦減傷 / 抗性")}
+    ${renderPairedSection("PVP 對戰特化", buildSpecPairs(extraGroups.pvp, pvpPairDefs), "⚔️ PVP 攻擊", "🛡️ PVP 防禦")}
+    ${renderPairedSection("治療 / 吸血 / 反彈與負面狀態", buildSpecPairs(extraGroups.utility, utilityPairDefs), "⚔️ 吸血 / 輸出輔助", "🛡️ 治療 / 防禦抗性")}
     ${renderExtraSection("其他 / 自訂詞條", extraGroups.custom)}
-    ${suitsSectionHtml}
-    ${exclusiveSectionHtml}
-    ${cardSuitsSectionHtml}
-    ${cardSpecialsSectionHtml}
-    ${growthEffectsSectionHtml}
   `;
+
+  // 底部全寬：全站生效套裝、專屬、卡片、養成與影裝特效（三態雙標籤：純常駐 / 混合型 / 純觸發）
+  const effectsWrap = document.getElementById("statsEffectsSummaryWrap");
+  const effectsTitle = document.getElementById("statsEffectsSummaryTitle");
+  const effectsFilterBar = document.getElementById("statsEffectsFilterBar");
+  const effectsContent = document.getElementById("statsEffectsSummaryContent");
+  if (effectsWrap && effectsContent) {
+    const buildEffectBadges = (mode, customPassiveLabel, mutedLabel) => {
+      if (mutedLabel) {
+        return `<span class="growth-active-pill is-muted">${escapeStatsHtml(mutedLabel)}</span>`;
+      }
+      if (mode === "hybrid") {
+        return `<div class="growth-active-pill-group"><span class="growth-active-pill is-passive">${escapeStatsHtml(customPassiveLabel || "✓ 含常駐")}</span><span class="growth-active-pill">⚡ 實戰觸發</span></div>`;
+      }
+      if (mode === "passive") {
+        return `<span class="growth-active-pill is-passive">${escapeStatsHtml(customPassiveLabel || "✓ 常駐已計入")}</span>`;
+      }
+      return `<span class="growth-active-pill">⚡ 實戰觸發</span>`;
+    };
+
+    const unified = [];
+    activeSuits.forEach((su) => {
+      const plainDesc = String(su.descHtml || "").replace(/<[^>]+>/g, "");
+      const hasTrigger = detectHasTriggerText(plainDesc);
+      const isHybrid = !!su.hasPanelBonus && hasTrigger;
+      const mode = isHybrid ? "hybrid" : su.hasPanelBonus ? "passive" : "trigger";
+      const mutedLabel = !su.hasPanelBonus && su.hasSuitBonusRule ? "未計入面板" : "";
+      const passiveNote = isHybrid ? formatPassiveStatsSummary(su.passiveStats) : "";
+      unified.push({
+        cat: "equip",
+        title: `${su.name}${su.rarTag ? ` (${su.rarTag})` : ""}`,
+        source: `套裝·${su.tierCount}件${su.skill ? ` · ${su.skill}` : ""} · 吃改${su.ascendLv}`,
+        badgeHtml: buildEffectBadges(mode, "", mutedLabel),
+        passiveNote,
+        descHtml: su.descHtml,
+        cardMode: mutedLabel ? "trigger" : mode,
+      });
+    });
+    activeExclusives.forEach((ex) => {
+      const hasTrigger = detectHasTriggerText(ex.text);
+      const hasPassive = !!ex.hasPassive || !!ex.hasDynamic;
+      let mutedLabel = "";
+      let customPassiveLabel = "";
+      let dynamicNote = "";
+      if (ex.hasDynamic && Array.isArray(ex.dynamicTopStats) && ex.dynamicTopStats.length > 0) {
+        const d = ex.dynamicTopStats[0];
+        const targetHint = top1Short && top2Short ? `${top1Short}+${d.top1Pct}%/${top2Short}+${d.top2Pct}%` : "";
+        customPassiveLabel = hasTrigger ? "✓ 含動態常駐" : `✓ 動態計入${targetHint ? ` ${targetHint}` : ""}`;
+        dynamicNote = targetHint;
+      } else if (!hasPassive) {
+        if (ex.disabledByToggle) mutedLabel = "未計入面板";
+        else if (ex.skippedDuplicate) mutedLabel = "同裝備僅生效 1 件";
+        else if (ex.skippedSlotOnly) mutedLabel = "僅主手生效";
+        else if (ex.minRefineHint != null) mutedLabel = `精煉 +${ex.minRefineHint} 起計入`;
+      }
+      const isHybrid = hasPassive && hasTrigger;
+      const mode = isHybrid ? "hybrid" : hasPassive ? "passive" : "trigger";
+      const staticNote = formatPassiveStatsSummary(ex.appliedStats);
+      const passiveNote = isHybrid ? [staticNote, dynamicNote].filter(Boolean).join("、") : "";
+      unified.push({
+        cat: "equip",
+        title: `${ex.name} (改${ex.ascendLv})`,
+        source: "裝備專屬",
+        badgeHtml: buildEffectBadges(mode, customPassiveLabel, mutedLabel),
+        passiveNote,
+        descHtml: escapeStatsHtml(ex.text).replace(/\n/g, "<br>"),
+        cardMode: mutedLabel ? "trigger" : mode,
+      });
+    });
+    activeCardSuits.forEach((cs) => {
+      const hasTrigger = detectHasTriggerText(cs.effect);
+      const mode = hasTrigger ? "trigger" : "passive";
+      unified.push({
+        cat: "card",
+        title: cs.name,
+        source: `套卡 ${cs.matchedCount}/${cs.totalCount}`,
+        badgeHtml: hasTrigger
+          ? `<div class="growth-active-pill-group"><span class="growth-active-pill is-passive">✓ 套卡已啟用</span><span class="growth-active-pill">⚡ 實戰觸發</span></div>`
+          : `<span class="growth-active-pill is-passive">✓ 套卡已啟用</span>`,
+        passiveNote: "",
+        descHtml: escapeStatsHtml(cs.effect).replace(/\n/g, "<br>"),
+        cardMode: hasTrigger ? "hybrid" : "passive",
+      });
+    });
+    activeCardSpecials.forEach((sp) => {
+      unified.push({
+        cat: "card",
+        title: sp.cardName,
+        source: `卡片·${sp.slotLabel}`,
+        badgeHtml: `<span class="growth-active-pill">⚡ 實戰觸發</span>`,
+        passiveNote: "",
+        descHtml: escapeStatsHtml(sp.text).replace(/\n/g, "<br>"),
+        cardMode: "trigger",
+      });
+    });
+    activeModuleEffects.forEach((ef) => {
+      const isShadow = (ef.id && String(ef.id).startsWith("shadow_")) || (ef.source && String(ef.source).startsWith("影裝"));
+      const hasTrigger = ef.hasTrigger !== undefined ? !!ef.hasTrigger : detectHasTriggerText(ef.text);
+      const isHybrid = !!ef.hasPassive && hasTrigger;
+      const mode = isHybrid ? "hybrid" : ef.hasPassive ? "passive" : "trigger";
+      const passiveNote = isHybrid ? formatPassiveStatsSummary(ef.passiveStats) : "";
+      unified.push({
+        cat: isShadow ? "shadow" : "growth",
+        title: ef.name,
+        source: ef.source || (isShadow ? "影裝技能" : "養成特效"),
+        badgeHtml: buildEffectBadges(mode, "", ""),
+        passiveNote,
+        descHtml: escapeStatsHtml(ef.text || "").replace(/\n/g, "<br>"),
+        cardMode: mode,
+      });
+    });
+
+    if (unified.length === 0) {
+      effectsWrap.style.display = "none";
+      effectsContent.innerHTML = "";
+    } else {
+      effectsWrap.style.display = "";
+      if (effectsTitle) {
+        effectsTitle.textContent = `✦ 全站生效套裝、專屬與實戰特效（共 ${unified.length} 項）`;
+      }
+      const counts = {
+        all: unified.length,
+        equip: unified.filter((x) => x.cat === "equip").length,
+        card: unified.filter((x) => x.cat === "card").length,
+        growth: unified.filter((x) => x.cat === "growth").length,
+        shadow: unified.filter((x) => x.cat === "shadow").length,
+      };
+      if (statsEffectsFilter !== "all" && counts[statsEffectsFilter] === 0) {
+        statsEffectsFilter = "all";
+      }
+      if (effectsFilterBar) {
+        const cats = [
+          { id: "all", label: "全部" },
+          { id: "equip", label: "⚔️ 裝備" },
+          { id: "card", label: "🃏 卡片" },
+          { id: "growth", label: "✨ 養成" },
+          { id: "shadow", label: "📖 影裝" },
+        ];
+        effectsFilterBar.innerHTML = cats
+          .filter((c) => c.id === "all" || counts[c.id] > 0)
+          .map(
+            (c) => `
+          <button
+            type="button"
+            class="card-filter-chip ${statsEffectsFilter === c.id ? "active" : ""}"
+            onclick="setStatsEffectsFilter('${c.id}')"
+          >${c.label} (${counts[c.id]})</button>`,
+          )
+          .join("");
+      }
+      const shown = statsEffectsFilter === "all" ? unified : unified.filter((x) => x.cat === statsEffectsFilter);
+      effectsContent.innerHTML = `
+        <div class="stats-effects-grid">
+          ${shown
+            .map((item) => {
+              const cardCls = item.cardMode === "hybrid" ? "is-hybrid" : item.cardMode === "passive" ? "is-passive" : "";
+              const noteHtml = item.passiveNote
+                ? `<div class="growth-active-passive-note">已計入面板：${escapeStatsHtml(item.passiveNote)}</div>`
+                : "";
+              return `
+            <div class="growth-active-effect-card ${cardCls}">
+              <div class="growth-active-effect-head">
+                <strong>${escapeStatsHtml(item.title)}</strong>
+                ${item.badgeHtml}
+              </div>
+              <div class="growth-active-effect-meta">${escapeStatsHtml(item.source)}</div>
+              ${noteHtml}
+              <div class="growth-active-effect-desc">${item.descHtml}</div>
+            </div>`;
+            })
+            .join("")}
+        </div>`;
+    }
+  }
 }

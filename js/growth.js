@@ -298,11 +298,13 @@ function computeGrowthSubtotals() {
       // 靈光特效（滿級 +7 且勾選啟動）
       if (enh >= 7 && slot.flashActive) {
         let hasPassive = false;
+        const passiveMap = {};
         if (f.passiveStats && typeof f.passiveStats === "object") {
           Object.keys(f.passiveStats).forEach((pk) => {
             const pv = parseFloat(f.passiveStats[pk]);
             if (Number.isFinite(pv) && pv !== 0) {
               addStat(divTotals, pk, pv);
+              passiveMap[pk] = pv;
               hasPassive = true;
             }
           });
@@ -314,6 +316,8 @@ function computeGrowthSubtotals() {
           tag: f.tag,
           text: f.effect,
           hasPassive,
+          hasTrigger: true,
+          passiveStats: hasPassive ? passiveMap : null,
         });
       }
     });
@@ -1154,18 +1158,39 @@ function buildGrowthSummaryHtml(g, calc) {
       <div class="stat-section" style="margin-top:12px;">
         <div class="stat-section-title">✦ 已啟用養成特效 (${calc.activeEffects.length})</div>
         ${calc.activeEffects
-          .map(
-            (ef) => `
-          <div class="growth-active-effect-card ${ef.hasPassive ? "is-passive" : "is-trigger"}">
+          .map((ef) => {
+            const isHybrid = !!ef.hasPassive && !!ef.hasTrigger;
+            const cardCls = isHybrid ? "is-hybrid" : ef.hasPassive ? "is-passive" : "is-trigger";
+            const pillsHtml = isHybrid
+              ? `<div class="growth-active-pill-group"><span class="growth-active-pill is-passive">✓ 含常駐</span><span class="growth-active-pill">⚡ 實戰觸發</span></div>`
+              : ef.hasPassive
+                ? `<span class="growth-active-pill is-passive">✓ 常駐已計入</span>`
+                : `<span class="growth-active-pill">⚡ 實戰觸發</span>`;
+            let passiveNoteHtml = "";
+            if (isHybrid && ef.passiveStats && typeof ef.passiveStats === "object") {
+              const parts = Object.entries(ef.passiveStats)
+                .filter(([, v]) => Number.isFinite(parseFloat(v)) && parseFloat(v) !== 0)
+                .map(([k, v]) => {
+                  const meta = getGrowthStatMeta(k);
+                  const cleanLabel = meta.label.replace(/\s*%$/, "");
+                  return `${cleanLabel} ${formatGrowthStatValue(k, v)}`;
+                });
+              if (parts.length > 0) {
+                passiveNoteHtml = `<div class="growth-active-passive-note">已計入面板：${escapeGrowthHtml(parts.join("、"))}</div>`;
+              }
+            }
+            return `
+          <div class="growth-active-effect-card ${cardCls}">
             <div class="growth-active-effect-head">
               <strong>✦ ${escapeGrowthHtml(ef.name)}</strong>
-              <span class="growth-active-pill ${ef.hasPassive ? "is-passive" : ""}">${ef.hasPassive ? "✓ 已激活·計入面板" : "⚡ 已激活"}</span>
+              ${pillsHtml}
             </div>
             <div class="growth-active-effect-meta">${escapeGrowthHtml(ef.source || "")}${ef.tag ? ` · ${escapeGrowthHtml(ef.tag)}` : ""}</div>
+            ${passiveNoteHtml}
             ${ef.text ? `<div class="growth-active-effect-desc">${escapeGrowthHtml(ef.text).replace(/\n/g, "<br>")}</div>` : ""}
           </div>
-        `,
-          )
+        `;
+          })
           .join("")}
       </div>
     `;

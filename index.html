@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROX 模擬器</title>
-    <link rel="stylesheet" href="css/style.css?v=27" />
+    <link rel="stylesheet" href="css/style.css?v=32" />
   </head>
   <body>
     <div id="toastNotice">✅ 操作成功！</div>
@@ -12,12 +12,17 @@
     <!-- 頂部資訊列 -->
     <header>
       <div class="profile-info">
+        <div class="header-job-highlight">
+          <span class="header-job-label">⚔️ 職業</span>
+          <select id="jobClass" onchange="onProfileHeaderChange()"></select>
+        </div>
+
         <span>配裝名稱:</span>
         <input
           type="text"
           id="profileName"
           value="預設配裝"
-          style="width: 150px"
+          style="width: 130px"
           onchange="saveProfile()"
         />
 
@@ -39,8 +44,6 @@
           title="現今版本開放的最高等級上限（決定單項素質加點上限）"
           onchange="onProfileHeaderChange()"
         />
-        <span>職業:</span>
-        <select id="jobClass" onchange="onProfileHeaderChange()"></select>
 
         <div class="save-status">● 本機自動儲存</div>
       </div>
@@ -62,38 +65,45 @@
       </div>
     </header>
 
-    <!-- 導航分頁 -->
+    <!-- 導航分頁（6 個短標題主分頁：PC/Blogger 單列，行動端 3×2 格狀） -->
     <div class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('tabEnchants', this)">
-        🔮 角色附魔配置 (雙軌顯示)
+      <button class="tab-btn active" data-tab="tabStats" onclick="switchTab('tabStats', this)">
+        👤 人物總覽
       </button>
-      <button class="tab-btn" onclick="switchTab('tabDbEditor', this)">
-        🏙️ 13 城附魔資料庫 (1~13低到高階/細部展開)
+      <button class="tab-btn" data-tab="tabGearHub" onclick="switchTab('tabGearHub', this)">
+        ⚔️ 裝備附魔
       </button>
-      <button class="tab-btn" onclick="switchTab('tabStats', this)">
-        👤 人物基礎素質 (Phase 2)
+      <button class="tab-btn" data-tab="tabCards" onclick="switchTab('tabCards', this)">
+        🃏 卡片系統
       </button>
-      <button class="tab-btn" onclick="switchTab('tabEquip', this)">
-        ⚔️ 裝備鍛造庫 (Phase 2)
-      </button>
-      <button class="tab-btn" onclick="switchTab('tabCards', this)">
-        🃏 卡片套卡 (Phase 3)
-      </button>
-      <button class="tab-btn" onclick="switchTab('tabGrowth', this)">
+      <button class="tab-btn" data-tab="tabGrowth" onclick="switchTab('tabGrowth', this)">
         ✨ 養成系統
       </button>
-      <button class="tab-btn" onclick="switchTab('tabJobShadow', this)">
-        ⚔️ 職業技能與影裝
+      <button class="tab-btn" data-tab="tabJobShadow" onclick="switchTab('tabJobShadow', this)">
+        📖 職業影裝
       </button>
-      <button class="tab-btn" onclick="switchTab('tabBoss', this)">
-        👑 王房 DPS 實測
+      <button class="tab-btn" data-tab="tabBoss" onclick="switchTab('tabBoss', this)">
+        👑 王房實測
       </button>
     </div>
 
     <!-- 主內容容器 -->
     <div class="app-container">
-      <!-- 分頁 1: 角色附魔配置 -->
-      <div id="tabEnchants" class="tab-pane active">
+      <!-- 裝備附魔共用子分頁列（僅在裝備鍛造 / 附魔配置 / 13城資料庫時顯示） -->
+      <div id="gearSubtabsBar" class="growth-subtabs-bar" style="display: none">
+        <button type="button" class="growth-subtab-btn active" data-gear-tab="tabEquip" onclick="switchTab('tabEquip')">
+          ⚔️ 裝備鍛造
+        </button>
+        <button type="button" class="growth-subtab-btn" data-gear-tab="tabEnchants" onclick="switchTab('tabEnchants')">
+          🔮 附魔配置
+        </button>
+        <button type="button" class="growth-subtab-btn" data-gear-tab="tabDbEditor" onclick="switchTab('tabDbEditor')">
+          🏙️ 13城資料庫
+        </button>
+      </div>
+
+      <!-- 分頁: 角色附魔配置 -->
+      <div id="tabEnchants" class="tab-pane">
         <div class="control-bar">
           <div class="control-bar-top">
             <div class="control-group">
@@ -283,8 +293,8 @@
         </div>
       </div>
 
-      <!-- 分頁 3: 人物基礎素質 (Phase 2A) -->
-      <div id="tabStats" class="tab-pane">
+      <!-- 分頁: 人物總覽 (預設進站頁) -->
+      <div id="tabStats" class="tab-pane active">
         <div class="control-bar" style="padding: 10px 16px">
           <div class="control-bar-top">
             <div class="control-group">
@@ -423,53 +433,8 @@
         </div>
 
         <div class="stats-layout">
-          <div class="stats-sidebar-col">
-            <aside class="sidebar-panel">
-              <div class="panel-header">
-                <span>📋 基礎屬性</span>
-                <button
-                  onclick="resetBaseOffsets()"
-                  style="
-                    padding: 2px 8px;
-                    font-size: 11px;
-                    color: var(--accent-red);
-                  "
-                >
-                  🔄 歸零基底
-                </button>
-              </div>
-              <div
-                style="
-                  font-size: 11px;
-                  color: var(--text-sub);
-                  margin-bottom: 6px;
-                "
-              >
-                💡 改「面板數值」會自動反推「基底」，按右側加點則顯示紅色暫增
-              </div>
-              <div class="base-stat-table-header">
-                <span>屬性</span>
-                <span style="text-align: center">基底</span>
-                <span style="text-align: center">面板數值</span>
-                <span style="text-align: right">暫增</span>
-              </div>
-              <div id="statsBaseSummaryContent"></div>
-            </aside>
-
-            <aside class="sidebar-panel">
-              <div class="panel-header">
-                <span>📈 詳細屬性 (邊際換算 %)</span>
-                <span
-                  style="font-size: 11px; color: #ff5c5c"
-                  id="statsPendingBadgeDetail"
-                ></span>
-              </div>
-              <div id="statsDetailSummaryContent"></div>
-            </aside>
-          </div>
-
-          <div class="stats-main-content">
-            <div class="equip-card" style="margin-bottom: 14px">
+          <div class="stats-left-col">
+            <div class="equip-card">
               <div class="equip-header">
                 <span class="equip-title">👤 六維素質配點模擬</span>
                 <span class="equip-sum-level" id="statsJobHintTag"
@@ -528,53 +493,112 @@
                   </button>
                 </div>
               </div>
+
+              <!-- 內嵌折疊：Job 加成 & 外部能力補正 -->
+              <div class="stats-inline-collapse">
+                <div
+                  class="stats-inline-collapse-head"
+                  role="button"
+                  tabindex="0"
+                  onclick="toggleStatsExtraBox()"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStatsExtraBox();}"
+                >
+                  <span>🪽 Job 加成與外部能力微調（稱號／額外補正）</span>
+                  <span class="equip-sum-level" id="statsExtraToggleTag"
+                    >▼ 展開微調</span
+                  >
+                </div>
+                <div
+                  id="statsExtraAdjustBox"
+                  style="display: none; margin-top: 10px"
+                >
+                  <div
+                    style="
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: var(--accent-gold);
+                      margin-bottom: 6px;
+                    "
+                  >
+                    六維 Job 加成與其他來源
+                  </div>
+                  <div class="job-bonus-grid" id="statJobBonusGrid"></div>
+                  <div
+                    style="
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: var(--accent-gold);
+                      margin: 12px 0 6px;
+                    "
+                  >
+                    其他外部戰鬥屬性微調
+                  </div>
+                  <div class="stats-adjust-grid" id="statsAdjustGrid"></div>
+                </div>
+              </div>
             </div>
 
-            <div class="equip-card" style="margin-bottom: 14px">
-              <div class="equip-header">
-                <span class="equip-title"
-                  >🪽 當前 Job 加成 &amp; 其他屬性來源</span
-                >
-                <span class="equip-sum-level" style="color: var(--text-sub)"
-                  >全部 = 素質加點 + Job + 其他 + 附魔/裝備(含%)</span
-                >
-              </div>
-              <div class="job-bonus-grid" id="statJobBonusGrid"></div>
-            </div>
-
-            <div class="equip-card">
-              <div
-                class="equip-header"
-                style="cursor: pointer"
-                onclick="toggleStatsExtraBox()"
-              >
-                <span class="equip-title"
-                  >🧩 外部能力補正區 (稱號 / 神格 / 卡片 /
-                  技能被動暫代，點擊展開/收合)</span
-                >
-                <span class="equip-sum-level" id="statsExtraToggleTag"
-                  >▼ 展開微調</span
-                >
-              </div>
-              <div
-                id="statsExtraAdjustBox"
-                style="display: none; margin-top: 10px"
-              >
-                <p
+            <aside class="sidebar-panel stats-base-panel">
+              <div class="panel-header">
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <span>📋 基礎屬性</span>
+                  <button
+                    type="button"
+                    class="card-info-icon"
+                    title="直接修改「面板數值」會自動反推左側「基底」；按上方六維加點時會同步以紅色顯示暫增變化。"
+                    onclick="showToast(this.title)"
+                  >
+                    i
+                  </button>
+                </div>
+                <button
+                  onclick="resetBaseOffsets()"
                   style="
+                    padding: 2px 8px;
                     font-size: 11px;
-                    color: var(--text-sub);
-                    margin-bottom: 10px;
+                    color: var(--accent-red);
                   "
                 >
-                  💡 在 Phase 3
-                  卡片與精靈上線前，可先在此填入來自神格、公會祈禱、卡片或被動技能的額外
-                  % 或固定點數，方便與遊戲內詳細屬性面板 100% 對齊。
-                </p>
-                <div class="stats-adjust-grid" id="statsAdjustGrid"></div>
+                  🔄 歸零基底
+                </button>
               </div>
-            </div>
+              <div class="base-stat-table-header">
+                <span>屬性</span>
+                <span style="text-align: center">基底</span>
+                <span style="text-align: center">面板數值</span>
+                <span style="text-align: right">暫增</span>
+              </div>
+              <div id="statsBaseSummaryContent"></div>
+            </aside>
           </div>
+
+          <div class="stats-right-col">
+            <aside class="sidebar-panel stats-detail-panel">
+              <div class="panel-header">
+                <span>📈 詳細屬性 (邊際換算 %)</span>
+                <span
+                  style="font-size: 11px; color: #ff5c5c"
+                  id="statsPendingBadgeDetail"
+                ></span>
+              </div>
+              <div id="statsDetailSummaryContent"></div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- 底部全寬：全站生效特效與套裝總覽（支援分類篩選，不撐高上方屬性欄） -->
+        <div
+          id="statsEffectsSummaryWrap"
+          class="equip-card stats-effects-full-card"
+          style="margin-top: 14px; display: none"
+        >
+          <div class="equip-header">
+            <span class="equip-title" id="statsEffectsSummaryTitle"
+              >✦ 全站生效套裝、專屬與實戰特效</span
+            >
+            <div id="statsEffectsFilterBar" class="card-chip-group"></div>
+          </div>
+          <div id="statsEffectsSummaryContent"></div>
         </div>
       </div>
 
@@ -791,7 +815,7 @@
     <script src="js/data/equip_effects.js?v=1"></script>
     <script src="js/data/equip_effect_bonus.js?v=2"></script>
     <script src="js/equip_db.js?v=13"></script>
-    <script src="js/equip.js?v=20"></script>
+    <script src="js/equip.js?v=21"></script>
     <script src="js/data/cards_normal.js?v=1"></script>
     <script src="js/data/cards_boss.js?v=1"></script>
     <script src="js/data/cards_event.js?v=2"></script>
@@ -805,11 +829,11 @@
     <script src="js/data/pets.js?v=2"></script>
     <script src="js/data/fairies.js?v=2"></script>
     <script src="js/growth_pet_fairy.js?v=4"></script>
-    <script src="js/growth.js?v=5"></script>
+    <script src="js/growth.js?v=6"></script>
     <script src="js/data/jobs_index.js?v=1"></script>
-    <script src="js/stats.js?v=20"></script>
+    <script src="js/stats.js?v=24"></script>
     <script src="js/job_shadow.js?v=1"></script>
-    <script src="js/main.js?v=15"></script>
+    <script src="js/main.js?v=16"></script>
     <script>
       (function () {
         let lastHeight = 0;
